@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<!-- build: 2026-11-24 19:07:10 | V7.8 在七个数值列基础上新增「库存更新时间」升降序排序 -->
+<!-- build: 2026-11-30 16:25:00 | V10.5 字段名统一为「平台SKU」（导入模板、批量修改菜单与弹窗表头、唯一键描述）| V10.4 批量修改扩到五个字段（账号 / 平台 / 产品编码 / SKU / 业务员），与导入模板一一对应；改账号时站点随末两位同步 | V10.3 导入模板改为 5 字段（账号、平台、产品编码、SKU、业务员），站点由账号带出；批量修改弹窗同步为 7 列（序号/账号/平台/产品编码/SKU/业务员/产品名称），「修改平台SKU」改为「修改SKU」 | V10.2 业务员后新增独立「销售组」列，业务员单元格不再带销售组小字 | V10.1 产品信息列去掉数据来源标签；「库存」拆成「在库库存」+「在途库存」两列（都只到产品编码级）；筛选器「销售账号」改为「账号」、「在线listing数」改为「在线listing数是否为0」（是/否） | V10 明细行唯一性去掉仓库（改为平台SKU+平台+站点+账号+业务员）；库存拆在库/在途/可用且只到产品编码级；可售天数改为「可用库存÷加权日均销量」（近7/30/60天加权40%/20%/10%，创建不足60天走特例），取消仓型限制；有货滞销天数主行取明细最小值、明细取 SKU 自身；导出改三 Sheet（汇总+明细+口径说明） | V9.1 编码格式真实化（产品编码 I+6位、SKU 站点码-流水码-产品编码、账号 2位+站点码）；「上架状态」改为「在线listing数」；产品信息去掉 SKU 数徽标；可售天数仅平台仓有口径、海外仓显示 -；有货滞销天数改为销量连续不变天数，前置产品编码跨仓库存合计 > 0 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>产品上架追踪</title>
 <style>
@@ -88,6 +88,46 @@ ul, ol { list-style: none; }
 .date-range .filter-input { width: 115px; }
 .date-range .sep { color: #999; font-size: 12px; }
 
+/* ===== 日期类型：合并控件（左段下拉 + 右段日期区间） ===== */
+.date-type-ctrl { display: inline-flex; align-items: stretch; height: 30px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff; overflow: hidden; transition: border-color .2s, box-shadow .2s; }
+.date-type-ctrl:hover { border-color: #7fa6f0; }
+.date-type-ctrl:focus-within { border-color: #1e5fd9; box-shadow: 0 0 0 2px rgba(30,95,217,0.1); }
+.date-type-ctrl .dt-select { height: 100%; border: none; border-radius: 0; background-color: transparent; background-position: right 8px center; min-width: 108px; padding: 0 22px 0 9px; font-size: 12px; color: #555; outline: none; }
+.date-type-ctrl .dt-divider { width: 1px; background: #e4e8f0; flex-shrink: 0; }
+.date-type-ctrl .dr-field { display: inline-flex; align-items: center; gap: 5px; padding: 0 10px; font-size: 12px; color: #333; cursor: pointer; white-space: nowrap; background: #fff; }
+.date-type-ctrl .dr-field:hover { background: #f5f8ff; }
+.date-type-ctrl .dr-field.on { background: #f5f8ff; }
+.date-type-ctrl .dr-ico { font-size: 12px; color: #8a94a6; line-height: 1; }
+.date-type-ctrl .dr-sep { color: #8a94a6; }
+.date-type-ctrl .dr-val { font-variant-numeric: tabular-nums; }
+.date-type-ctrl .dr-empty { color: #9aa4b2; }
+
+/* ===== 双月日历 ===== */
+.cal-pop { position: fixed; z-index: 1000; display: none; background: #fff; border: 1px solid #e4e8f0; border-radius: 6px; box-shadow: 0 12px 36px rgba(20,40,90,.2); }
+.cal-pop.show { display: flex; }
+.cal-side { width: 92px; padding: 8px 0; border-right: 1px solid #eef1f6; flex-shrink: 0; }
+.cal-side .cs-item { padding: 7px 14px; font-size: 12px; color: #555; cursor: pointer; white-space: nowrap; }
+.cal-side .cs-item:hover { background: #f2f6ff; color: #1e5fd9; }
+.cal-side .cs-item.on { background: #eaf0ff; color: #1e5fd9; font-weight: 500; }
+.cal-main { display: flex; padding: 4px 6px 10px; }
+.cal-m { width: 238px; padding: 0 6px; }
+.cal-m-hd { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 4px; }
+.cal-m-hd .nav { width: 20px; text-align: center; font-size: 13px; color: #9aa4b2; cursor: pointer; user-select: none; border-radius: 3px; }
+.cal-m-hd .nav:hover { color: #1e5fd9; background: #f2f6ff; }
+.cal-m-hd .nav.dis { color: #dfe4ec; cursor: not-allowed; background: none; }
+.cal-m-hd .nav-holder { width: 20px; display: inline-block; }
+.cal-m-hd .ttl { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: #333; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.cal-grid .wd { height: 26px; line-height: 26px; text-align: center; font-size: 11px; color: #9aa4b2; }
+.cal-grid .day { height: 28px; line-height: 28px; text-align: center; font-size: 12px; color: #333; cursor: pointer; border-radius: 3px; }
+.cal-grid .day.out { color: #c9cfd8; }
+.cal-grid .day.dis { color: #e0e4ea; cursor: not-allowed; }
+.cal-grid .day:hover:not(.dis) { background: #eaf0ff; }
+.cal-grid .day.in { background: #eaf0ff; color: #1e5fd9; }
+.cal-grid .day.se { background: #1e5fd9; color: #fff; font-weight: 600; }
+.cal-grid .day.se:hover { background: #1650b8; }
+.cal-grid .day.today { box-shadow: inset 0 0 0 1px #7fa6f0; }
+
 /* Search type wrap */
 .search-type-wrap { display: flex; align-items: center; }
 .search-type-wrap .filter-select { border-radius: 4px 0 0 4px; border-right: none; min-width: 120px; background-position: right 6px center; }
@@ -140,7 +180,7 @@ tr.selected td { background: #eef1ff; }
 .modal { background: #fff; border-radius: 4px; display: flex; flex-direction: column; box-shadow: 0 4px 24px rgba(0,0,0,0.18); animation: slideUp 0.2s ease; }
 @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
 .modal.md { width: 560px; max-height: 85vh; }
-.modal.lg { width: 760px; max-height: 85vh; }
+.modal.lg { width: 880px; max-height: 85vh; }
 .modal-header { padding: 14px 20px; border-bottom: 1px solid #e8e8e8; display: flex; justify-content: space-between; align-items: center; }
 .modal-header .title { font-size: 15px; font-weight: 500; color: #333; }
 .modal-header .close { font-size: 18px; color: #999; cursor: pointer; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 4px; transition: all 0.15s; }
@@ -186,7 +226,7 @@ tr.selected td { background: #eef1ff; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* 数值列对齐与合并单元格 */
-.table-wrap table { min-width: 2106px; table-layout: fixed; }
+.table-wrap table { min-width: 1880px; table-layout: fixed; }
 th.num, td.num { text-align: right; }
 .th-sub { font-weight: 400; color: #999; font-size: 11px; }
 td.merged { vertical-align: top; }
@@ -223,6 +263,26 @@ tr.detail-row td.site-indent::before { content: ''; position: absolute; left: 13
 
 /* 仓库合集截断 + 明细缩进 */
 td.wh-col { white-space: normal; line-height: 1.4; }
+/* 业务员多值标签 / 库存合计参考值 */
+.sms-multi { display: inline-block; padding: 1px 6px; border-radius: 3px; background: #eff3fb; border: 1px solid #d8e2f3; color: #4a5a75; font-size: 11px; cursor: default; }
+.txt-muted { color: #c0c4cc; }
+
+/* 数据来源标签 */
+.st-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 3px; font-size: 11px; line-height: 16px; white-space: nowrap; }
+.st-sys { background: #f3f6fb; border: 1px solid #dee6f2; color: #56667f; }
+.st-up  { background: #fdf6ec; border: 1px solid #f6dcb6; color: #a8730f; }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; }
+td.grp-cell { color: #4a5568; font-size: 11.5px; white-space: nowrap; }
+td.acc-cell { color: #4a5568; font-variant-numeric: tabular-nums; font-size: 12px; }
+td.dim { color: #c9d0da; }
+/* 在线 listing = 0 的（还没上架、待处理）用橙色提示，肉眼一眼能捞出来 */
+td.listing-zero { color: #e08a00; font-weight: 600; }
+/* 库存单元格：产品×仓库唯一真值 */
+.stock-cell { color: #1f2d3d; font-weight: 500; }
+.stock-zero { color: #c0c4cc; font-weight: 400; }
+.stock-transit { color: #8a94a6; font-size: 11px; font-weight: 400; line-height: 1.5; }
+.stock-total { color: #909399; }
+.stock-total .stock-tag { display: inline-block; margin-left: 3px; padding: 0 3px; border: 1px solid #e4e6eb; border-radius: 2px; background: #f7f8fa; color: #a8abb2; font-size: 9px; line-height: 13px; vertical-align: 1px; }
 .wh-sum { color: #555; cursor: pointer; display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .wh-sum:hover { color: #1e5fd9; text-decoration: underline; }
 .wh-more { color: #9aa7bd; font-size: 11px; margin-left: 2px; }
@@ -243,15 +303,17 @@ td.prod-cell.detail-prod { padding-left: 12px; position: relative; font-weight: 
 td.prod-cell.detail-prod .dp-l1 { color: #4a5568; font-weight: 500; line-height: 1.5; }
 td.prod-cell.detail-prod .dp-l2 { color: #1e5fd9; font-weight: 600; line-height: 1.5; padding-left: 14px; position: relative; }
 td.prod-cell.detail-prod .dp-l2::before { content: '\2514'; position: absolute; left: 1px; top: 50%; transform: translateY(-50%); color: #a9bfe2; font-size: 11px; }
+/* 明细行第三行：数据来源标签（产品SKU表 / 用户上传） */
+td.prod-cell.detail-prod .dp-l3 { padding-left: 14px; margin-top: 2px; }
 
 /* 字段说明问号 */
 .qmark { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px;
          margin-left: 5px; border: 1px solid #a9b8d0; border-radius: 50%; color: #8a97ab;
          font-size: 9px; font-weight: 600; cursor: help; user-select: none; vertical-align: 1px; }
 .qmark:hover { background: #1e5fd9; border-color: #1e5fd9; color: #fff; }
-#fieldTip { position: fixed; z-index: 3000; display: none; max-width: 330px; padding: 9px 13px;
+#fieldTip { position: fixed; z-index: 3000; display: none; max-width: 380px; padding: 9px 13px;
             background: rgba(36, 48, 70, 0.96); color: #fff; font-size: 12px; line-height: 1.7;
-            border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.22); pointer-events: none; }
+            border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.22); pointer-events: none; word-break: break-word; }
 #fieldTip.show { display: block; }
 
 /* 可排序表头 */
@@ -315,16 +377,18 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
   <div class="main">
     <!-- Page header -->
     <div class="page-hd">
-      <div class="page-title">产品上架追踪<span class="ver-badge">V7.8 · 八列可排序</span></div>
+      <div class="page-title">产品上架追踪<span class="ver-badge">V10.5 · 产品×仓库</span></div>
       <div class="page-actions">
         <div class="dropdown-btn">
           <button class="btn btn-primary" id="btnBatchEdit" disabled>
             批量修改 <span id="batchArrow">▲</span>
           </button>
           <div class="dropdown-menu" id="batchMenu">
-            <div class="dm-item" data-type="salesman"><span class="icon">✎</span> 修改业务员</div>
+            <div class="dm-item" data-type="account"><span class="icon">✎</span> 修改账号</div>
+            <div class="dm-item" data-type="platform"><span class="icon">✎</span> 修改平台</div>
             <div class="dm-item" data-type="code"><span class="icon">✎</span> 修改产品编码</div>
             <div class="dm-item" data-type="sku"><span class="icon">✎</span> 修改平台SKU</div>
+            <div class="dm-item" data-type="salesman"><span class="icon">✎</span> 修改业务员</div>
           </div>
         </div>
         <button class="btn btn-primary" id="btnImport">导入</button>
@@ -352,8 +416,28 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
           <input type="text" class="filter-input medium" id="filterName" placeholder="请输入产品名称">
         </div>
         <div class="filter-item">
+          <label>账号</label>
+          <select class="filter-select" id="filterAccount"><option value="">全部</option></select>
+        </div>
+        <div class="filter-item">
+          <label>平台</label>
+          <select class="filter-select short" id="filterPlatform"><option value="">全部</option></select>
+        </div>
+        <div class="filter-item">
           <label>站点</label>
-          <select class="filter-select" id="filterSite"><option value="">全部</option></select>
+          <select class="filter-select short" id="filterSite"><option value="">全部</option></select>
+        </div>
+        <div class="filter-item">
+          <label>仓库</label>
+          <select class="filter-select" id="filterWarehouse"><option value="">全部</option></select>
+        </div>
+        <div class="filter-item">
+          <label title="按平台SKU 的在线 listing 数是否为 0 筛选：选「是」只看没有在线 listing 的 SKU，选「否」只看已有在线 listing 的 SKU">在线listing数是否为0</label>
+          <select class="filter-select short" id="filterListed">
+            <option value="">请选择</option>
+            <option value="yes">是</option>
+            <option value="no">否</option>
+          </select>
         </div>
         <div class="filter-item">
           <label>销量是否为0</label>
@@ -364,16 +448,8 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
           </select>
         </div>
         <div class="filter-item">
-          <label>库存是否为0</label>
+          <label title="按「在库库存」是否为 0 筛选，不含在途库存（在途是还没入库的货，不算有货）">库存是否为0</label>
           <select class="filter-select short" id="filterStockZero">
-            <option value="">请选择</option>
-            <option value="1">是</option>
-            <option value="0">否</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label>可售listing数是否为0</label>
-          <select class="filter-select short" id="filterListingZero">
             <option value="">请选择</option>
             <option value="1">是</option>
             <option value="0">否</option>
@@ -389,6 +465,20 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
             <input type="text" class="filter-input" id="searchInput" placeholder="单个模糊，多个精确">
           </div>
         </div>
+        <div class="filter-item">
+          <label>日期类型</label>
+          <div class="date-type-ctrl">
+            <select class="filter-select dt-select" id="dateTypeSel">
+              <option value="sales">销量统计时间</option>
+              <option value="idle">有货滞销统计时间</option>
+            </select>
+            <span class="dt-divider"></span>
+            <div class="dr-field" id="dateRangeField" title="点击选择日期区间">
+              <span class="dr-ico">📅</span>
+              <span class="dr-val" id="dateRangeText">开始日期 - 结束日期</span>
+            </div>
+          </div>
+        </div>
         <div class="filter-item" style="margin-left:auto;">
           <button class="btn btn-primary" id="btnSearch">搜索</button>
           <button class="btn btn-default" id="btnReset">重置</button>
@@ -396,10 +486,23 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
       </div>
     </div>
 
+    <!-- 双月日历 -->
+    <div class="cal-pop" id="calPop">
+      <div class="cal-side" id="calSide">
+        <div class="cs-item" data-k="today">今天</div>
+        <div class="cs-item" data-k="lastWeek">上周</div>
+        <div class="cs-item" data-k="thisMonth">本月</div>
+        <div class="cs-item" data-k="lastMonth">上月</div>
+        <div class="cs-item" data-k="last3m">最近三个月</div>
+        <div class="cs-item" data-k="thisYear">今年</div>
+      </div>
+      <div class="cal-main" id="calMain"></div>
+    </div>
+
     <!-- Table -->
     <div class="table-wrap">
       <div class="table-hd">
-        <div class="left-info">共 <span class="hl" id="rowCount">0</span> 条数据，已选 <span class="hl" id="selectedCount">0</span> 条<span style="color:#bbb;margin-left:10px;" title="主数据行＝业务员+产品编码+平台+站点，平台与站点各自唯一；展开后一行一个平台SKU，产品信息分两行（第一行产品编码、第二行平台SKU）；有货滞销天数、可售天数取明细行最大值">ⓘ 主数据行按产品编码＋平台＋站点汇总，平台与站点各自唯一；展开后一行一个平台SKU，可售listing数、销量、销售额、利润、库存的明细之和＝主行</span></div>
+        <div class="left-info">共 <span class="hl" id="rowCount">0</span> 条数据，已选 <span class="hl" id="selectedCount">0</span> 条<span style="color:#bbb;margin-left:10px;" title="主数据行唯一键＝产品编码+平台+站点+仓库；明细数据行唯一键＝平台SKU+平台+站点+销售账号+业务员（不含仓库，SKU 本身不绑仓库）；库存只到产品编码级，SKU 维度没有库存字段；在线listing数、销量、销售额、利润＝主行等于明细之和；有货滞销天数主行取明细最小值、明细取 SKU 自身；可售天数＝可用库存÷加权日均销量">ⓘ 主数据行＝产品编码＋平台＋站点＋仓库；展开后一行一个平台SKU（唯一键＝平台SKU＋平台＋站点＋账号＋业务员，不含仓库）；库存分在库、在途两列，都只到产品编码级，SKU 没有库存字段；在线listing数、销量、销售额、利润＝明细之和</span></div>
         <div class="right-tools">
           <span class="tool-item">隐藏1列</span>
           <span class="tool-item">⚙ 设置</span>
@@ -410,31 +513,33 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
       </div>
       <table>
         <colgroup>
-          <col style="width:34px;"><col style="width:40px;"><col style="width:80px;"><col style="width:118px;"><col style="width:160px;">
-          <col style="width:86px;"><col style="width:180px;"><col style="width:100px;"><col style="width:76px;"><col style="width:170px;">
-          <col style="width:134px;"><col style="width:112px;"><col style="width:120px;"><col style="width:116px;"><col style="width:100px;">
-          <col style="width:138px;"><col style="width:112px;"><col style="width:176px;">
+          <col style="width:34px;"><col style="width:40px;"><col style="width:176px;"><col style="width:88px;"><col style="width:132px;">
+          <col style="width:76px;"><col style="width:58px;"><col style="width:110px;"><col style="width:96px;"><col style="width:96px;">
+          <col style="width:120px;"><col style="width:90px;"><col style="width:82px;"><col style="width:108px;"><col style="width:82px;">
+          <col style="width:100px;"><col style="width:90px;"><col style="width:104px;"><col style="width:86px;"><col style="width:116px;">
         </colgroup>
         <thead>
           <tr>
             <th class="expand-col"></th>
             <th><input type="checkbox" class="check" id="checkAll"></th>
-            <th>业务员</th>
-            <th>销售组</th>
-            <th title="主数据行展示产品编码；明细数据行第一行为产品编码、第二行为平台SKU">产品信息</th>
+            <th title="主数据行只展示产品编码（如 I316930）；明细数据行第一行为产品编码、第二行为平台SKU（如 FBAUS-8K2AU-I316930）">产品信息</th>
             <th>产品系列</th>
             <th>产品名称</th>
             <th>平台</th>
-            <th title="主数据行与明细数据行的平台、站点各自唯一，不做合集">站点</th>
-            <th class="wh-col" title="主行显示该站点下的全部仓库；展开后按仓库逐行展示">仓库</th>
-            <th class="num sortable" data-sort="listing">可售listing数<span class="qmark" data-tip="该产品在各平台站点处于可售状态的 listing 数量之和；为 0 表示没有在线可售链接">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="sales">销量<span class="qmark" data-tip="当年 1 月 1 日至数据更新时间，该产品的累计销量">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="revenue">销售额<span class="qmark" data-tip="当年 1 月 1 日至数据更新时间，该产品的累计销售额">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="profit">利润<span class="qmark" data-tip="当年 1 月 1 日至数据更新时间，该产品的累计利润">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="stock">库存<span class="qmark" data-tip="该产品在对应仓库的当前库存数；主数据行展示全部仓库的库存合计">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="idleDays">有货滞销天数<span class="qmark" data-tip="库存不为 0 且销量持续未发生变化的连续天数；某日出现销量变化后，次日重新从第 1 天计数">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="sellableDays">可售天数<span class="sort-ind"></span></th>
-            <th class="sortable" data-sort="stockUpdateTime" title="该行库存数据的最近一次更新时间；点击表头按时间升降序">库存更新时间<span class="sort-ind"></span></th>
+            <th title="平台与站点共同确定一个销售市场，不做合集">站点</th>
+            <th class="wh-col" title="仓库属于主数据行的唯一键之一；同一产品在同一站点的不同仓库分行展示。SKU 本身不绑仓库，明细数据行此列为 —，其 SKU 归在所属主数据行的仓库下展示">仓库</th>
+            <th title="销售账号只存在于明细数据行：主数据行是产品×仓库汇总，不归属任何账号，故显示 —">销售账号</th>
+            <th title="业务员只存在于明细数据行：产品级库存不归属任何个人，故主数据行显示 —">业务员</th>
+            <th title="销售组由业务员关联带出，只存在于明细数据行；主数据行不归属任何业务员，故显示 —">销售组</th>
+            <th class="num sortable" data-sort="stock">在库库存<span class="qmark" data-tip="只到产品编码这一层，平台SKU 维度没有库存字段。指该产品编码在该仓库里现有的实物数量。库存归属仓库，不归属销售账号或业务员，因此不随账号、业务员筛选变化。在库 ＋ 在途 ＝ 可用库存，可售天数用它做分子">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="transit">在途库存<span class="qmark" data-tip="只到产品编码这一层，平台SKU 维度没有该字段。指该产品编码在该仓库已发运、尚未入库的数量，随在库库存按日刷新。不参与有货滞销天数判断（滞销看的是仓库里实际躺着的货），只参与可售天数的分子（可用库存 ＝ 在库 ＋ 在途）">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="listing">在线listing数<span class="qmark" data-tip="SKU 级指标：该平台SKU 当前有几条在线 listing，同一 SKU 挂多个变体或店铺时按实际条数计。主数据行＝本主行下各明细数据行的在线 listing 数之和；仅业务上传、还没有在线 listing 的 SKU 计 0">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="sales">销量<span class="qmark" data-tip="所选销量统计时间内，本行下各明细行的销量之和。销量是 SKU×平台×站点级，与仓库无关；同一 SKU 只归属一个主数据行，因此主行合计＝明细合计，不会重复计算">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="revenue">销售额<span class="qmark" data-tip="所选销量统计时间内，本行下各明细行的销售额之和，口径同销量">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="profit">利润<span class="qmark" data-tip="所选销量统计时间内，本行下各明细行的利润之和，口径同销量">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="idleDays">有货滞销天数<span class="qmark" data-tip="销量连续不变的天数，主行与明细行口径不同。主数据行：本仓在库 ≠ 0 时，取该产品编码在本平台站点的销量连续不变天数＝本行下各 SKU 连续不变天数的最小值（任一 SKU 出单，产品总量就变）。明细数据行：该产品编码跨仓有在库时，取该平台SKU 自己的销量连续不变天数。库存为 0 时不计，显示 -">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="sellableDays">可售天数<span class="qmark" data-tip="可售天数 ＝ 可用库存 ÷ 加权日均销量，四舍五入取整。可用库存 ＝ 在库 ＋ 在途。加权日均销量 ＝ 近7天销量÷7×40% ＋ 近30天销量÷30×20% ＋ 近60天销量÷60×10%（近 N 天均排除当天往前推）；产品资料创建距今不足 60 天的，改用创建以来累计销量 ÷ 创建以来天数。主数据行按本仓可用库存算，明细数据行按该产品编码跨仓可用库存合计算（产品整体口径，同产品各 SKU 值相同）。加权日均销量为 0 时显示 -">?</span><span class="sort-ind"></span></th>
+            <th class="sortable" data-sort="stockUpdateTime" title="该仓库库存数据的最近一次更新时间；点击表头按时间升降序">库存更新时间<span class="sort-ind"></span></th>
           </tr>
         </thead>
         <tbody id="tableBody">
@@ -458,7 +563,7 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
     <div class="modal-body">
       <div class="import-section">
         <div class="import-section-title">下载模板</div>
-        <div class="import-desc">请先 <span class="tpl-link" id="tplLink">下载空模板</span>，按模板表头（业务员、产品编码、平台SKU）填写后上传。系统会根据已有数据进行识别，无法识别的数据不会进入列表。</div>
+        <div class="import-desc">用于登记<b>尚未上架</b>的产品。请先 <span class="tpl-link" id="tplLink">下载空模板</span>，按模板表头（账号、平台、产品编码、平台SKU、业务员）填写后上传；站点由账号带出，仓库与库存由系统按产品编码自动定位。<br>若上传行的唯一键（平台SKU＋平台＋销售账号＋业务员）与列表已有数据完全相同，以列表已有数据为准，不重复导入。</div>
       </div>
       <div class="import-section">
         <div class="import-section-title">上传文件</div>
@@ -486,15 +591,17 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
     </div>
     <div class="modal-body">
       <div class="be-tip">
-        <strong>注意：</strong>修改保存后，所选数据的上架状态与上架时间将会被清空，需等待第二天数据同步后才能知道最新上架情况。
+        <strong>注意：</strong>修改保存后，所选明细数据行的业务员归属立即变更；在线 listing 数、销量等平台侧数据取自平台回传，需等待第二天数据同步后才反映到本列表。
       </div>
       <table class="be-table">
         <thead>
           <tr>
-            <th style="width:50px;">序号</th>
-            <th style="width:120px;">业务员</th>
-            <th style="width:140px;">产品编码</th>
-            <th style="width:140px;">平台SKU</th>
+            <th style="width:46px;">序号</th>
+            <th style="width:96px;">账号</th>
+            <th style="width:86px;">平台</th>
+            <th style="width:124px;">产品编码</th>
+            <th style="width:196px;">平台SKU</th>
+            <th style="width:96px;">业务员</th>
             <th>产品名称</th>
           </tr>
         </thead>
@@ -512,91 +619,217 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
 
 <script>
 // ===== Mock 数据 =====
-// 数据唯一性：业务员 + 产品编码 + 平台SKU + 平台 + 站点 + 仓库
-// 展示层级：主数据行 ＝ 业务员 + 产品编码 + 平台 + 站点（平台、站点各自唯一，不做合集）
-//           明细数据行 ＝ 主数据行下的各平台SKU（一行一个平台SKU）
-// 可售listing数 / 销量 / 销售额 / 利润 = 平台SKU + 平台 + 站点级（同一SKU同站点的多仓库行取值相同）
-// 库存 = 仓库级；明细行为该 SKU 在本站点的仓库库存合计，主数据行为该产品在该站点下全部仓库合计
-// 字段顺序：[业务员, 销售组, 产品编码, 平台SKU, 产品系列, 产品名称, 平台, 站点,
-//           可售listing数, 销量, 销售额, 利润, 有货滞销天数, 可售天数, [[仓库, 库存]...], 库存更新时间]
+// 数据来源两条腿：
+//   ① 已上架 —— 取自「产品系统 > 产品管理 > 产品SKU」，source = 'sys'，已带账号、业务员、产品编码的对应关系
+//   ② 未上架 —— 由业务上传（销售账号、站点、平台、产品编码、平台SKU、业务员），source = 'up'，仓库与库存由系统按产品编码定位
+// 编码格式：
+//   产品编码 ＝ I + 6 位数字，例 I316930
+//   平台SKU ＝ 5 位站点码 - 5 位流水码 - 产品编码，例 FBAUS-8K2AU-I316930
+//   销售账号 ＝ 2 位 + 站点码，例 Y2US / Y2UK / E2US / W2US
+// 唯一性（V10 口径）：
+//   主数据行 ＝ 产品编码 + 平台 + 站点 + 仓库
+//   明细数据行 ＝ 平台SKU + 平台 + 站点 + 销售账号 + 业务员（不含仓库——SKU 本身不绑仓库）
+// 指标口径（V10 口径）：
+//   库存 —— 只到「产品编码 × 平台 × 站点 × 仓库」粒度，SKU 维度没有库存字段；
+//            分在库、在途、可用（在库＋在途）三个数，只在主数据行展示
+//   在线listing数 / 销量 / 销售额 / 利润 —— SKU 级，主数据行 ＝ 其下各明细数据行之和
+//   可售天数 —— 产品编码级指标：可用库存 ÷ 加权日均销量
+//            主数据行按本仓可用库存算；明细数据行按该产品编码在此平台站点的跨仓可用库存合计算
+//   有货滞销天数 —— 主行：本仓在库 ≠ 0 时，产品编码在该平台站点的销量连续不变天数
+//                  明细行：该产品编码（跨仓）有库存时，该 SKU 的销量连续不变天数
+// 字段顺序：[业务员, 销售组, 销售账号, 产品编码, 平台SKU, 产品系列, 产品名称, 平台, 站点, 数据来源,
+//           在线listing数, 销量, 销售额, 利润, 有货滞销天数, 归属仓库, 产品资料创建天数,
+//           近7天销量, 近30天销量, 近60天销量]
+//   归属仓库 —— SKU 不绑仓库，这里只作为「挂到哪个主数据行下」的定位用；同一 SKU 不重复出现在多个仓库行
+//   创建天数 < 60 的产品，可售天数的日销改走「创建以来销量 ÷ 创建以来天数」
 const RAW = [
-  // ---------- PD-2026-0001 北欧简约落地灯（大件）----------
-  ['李明','亚马逊二部-一组','PD-2026-0001','AMZ-BJ-1001','大件','北欧简约落地灯','Amazon','US',  2,1860,289000,68000, 0, 86,[['长迈美东仓',520],['谷仓美西20号仓',300]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0001','AMZ-BJ-1001C','大件','北欧简约落地灯','Amazon','US',1, 430, 62000,15000,  0, 86,[['长迈美东仓',180]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0001','AMZ-BJ-1001','大件','北欧简约落地灯','Amazon','UK',  1,1426,197520,50600,  0, 86,[['英国仓',420]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0001','AMZ-BJ-1001B','大件','北欧简约落地灯','Walmart','US',1, 310, 43400,10800, 0, 86,[['谷仓美西20号仓',160]],'2026-11-23 22:10:00'],
-  // ---------- PD-2026-0002 便携折叠露营桌椅套装（大件）----------
-  ['王芳','亚马逊二部-二组','PD-2026-0002','AMZ-BJ-1002','大件','便携折叠露营桌椅套装','Amazon','US',0,0,0,0,18,0,[['长迈美东仓',860]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0002','AMZ-BJ-1002B','大件','便携折叠露营桌椅套装','Amazon','US',0,0,0,0,18,0,[['谷仓美西20号仓',300]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0002','AMZ-BJ-1002','大件','便携折叠露营桌椅套装','Amazon','UK',0,0,0,0,25,0,[['英国仓',140]],'2026-11-22 18:30:00'],
-  // ---------- PD-2026-0003 多功能置物架（大件）----------
-  ['张伟','亚马逊六部-一组','PD-2026-0003','AMZ-BJ-2001','大件','多功能置物架','Amazon','US',1,1890,340200,86400,0,72,[['谷仓美西20号仓',620]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0003','AMZ-BJ-2001B','大件','多功能置物架','Amazon','US',1, 260, 46800,11700,0,72,[['长迈美东仓',130]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0003','AMZ-BJ-2001','大件','多功能置物架','Amazon','UK',1,   0,     0,    0,45,72,[['英国仓',130]],'2026-11-21 09:20:00'],
-  // ---------- PD-2026-0004 智能温湿度计（精品）----------
-  ['刘洋','亚马逊六部-二组','PD-2026-0004','AMZ-JP-3001','精品','智能温湿度计','eBay','US',   0,0,0,0,32, 0,[['长迈美东仓',300]],'2026-11-24 06:00:00'],
-  ['刘洋','亚马逊六部-二组','PD-2026-0004','AMZ-JP-3001B','精品','智能温湿度计','eBay','US',  0,0,0,0,40, 0,[['长迈美东仓',60]],'2026-11-24 06:00:00'],
-  ['刘洋','亚马逊六部-二组','PD-2026-0004','AMZ-JP-3001','精品','智能温湿度计','Amazon','US',  1,0,0,0,32,34,[['谷仓美西20号仓',90]],'2026-11-23 22:10:00'],
-  // ---------- PD-2026-0005 家用收纳柜（大件）----------
-  ['李明','亚马逊二部-一组','PD-2026-0005','AMZ-BJ-2002','大件','家用收纳柜','Walmart','US',0,0,0,0,25,0,[['谷仓美西20号仓',450]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0005','AMZ-BJ-2002','大件','家用收纳柜','Amazon','US', 0,0,0,0,25,0,[['长迈美东仓',120]],'2026-11-24 06:00:00'],
-  // ---------- PD-2026-0006 迷你蓝牙音箱（精品）----------
-  ['王芳','亚马逊二部-二组','PD-2026-0006','AMZ-JP-3002','精品','迷你蓝牙音箱','Amazon','US',1,1600,144000,33600,0,120,[['长迈美东仓',560]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0006','AMZ-JP-3002B','精品','迷你蓝牙音箱','Amazon','US',1, 640, 57600,13440,0,120,[['谷仓美西20号仓',210]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0006','AMZ-JP-3002','精品','迷你蓝牙音箱','Amazon','DE',1,1000, 90000,21000,0,120,[['德国仓',420]],'2026-11-20 15:45:00'],
-  // ---------- PD-2026-0007 LED护眼台灯（精品）----------
-  ['张伟','亚马逊六部-一组','PD-2026-0007','AMZ-BJP-4001','精品','LED护眼台灯','eBay','US',   1,0,0,0,11,34,[['长迈美东仓',120]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0007','AMZ-BJP-4001B','精品','LED护眼台灯','Amazon','UK',1,0,0,0,11,34,[['英国仓',60]],'2026-11-19 11:05:00'],
-  // ---------- PD-2026-0008 落地晾衣架（大件）----------
-  ['刘洋','亚马逊六部-二组','PD-2026-0008','AMZ-BJ-2003','大件','落地晾衣架','Amazon','US',1,1120,156800,31200,0,65,[['谷仓美西20号仓',410]],'2026-11-24 06:00:00'],
-  ['刘洋','亚马逊六部-二组','PD-2026-0008','AMZ-BJ-2003B','大件','落地晾衣架','eBay','US',   1, 180, 25200, 5000,0,65,[['长迈美东仓',95]],'2026-11-24 06:00:00'],
-  // ---------- PD-2026-0009 快充数据线套装（精品，多平台多站点多SKU）----------
-  ['李明','亚马逊二部-一组','PD-2026-0009','AMZ-JP-3003','精品','快充数据线套装','Amazon','US',  3,3100,124000,38000,0,150,[['长迈美东仓',900],['谷仓美西20号仓',600]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0009','AMZ-JP-3005','精品','快充数据线套装','Amazon','US',  1, 820, 32800, 9800,0,150,[['长迈美东仓',260]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0009','AMZ-JP-3003','精品','快充数据线套装','eBay','US',    1,1230, 49200,15000,0,150,[['长迈美东仓',0]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0009','AMZ-JP-3003','精品','快充数据线套装','Amazon','JP',  0,   0,     0,    0,0,  0,[['日本仓',300]],'2026-11-18 08:40:00'],
-  // ---------- PD-2026-0010 简约静音挂钟（精品）----------
-  ['王芳','亚马逊二部-二组','PD-2026-0010','AMZ-BJP-4002','精品','简约静音挂钟','Walmart','US',0,0,0,0, 7,0,[['谷仓美西20号仓',210]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0010','AMZ-BJP-4002B','精品','简约静音挂钟','eBay','US',   1,0,0,0, 7,0,[['长迈美东仓',80]],'2026-11-24 06:00:00'],
-  // ---------- PD-2026-0011 折叠餐桌（大件）----------
-  ['张伟','亚马逊六部-一组','PD-2026-0011','AMZ-BJ-2004','大件','折叠餐桌','Amazon','UK',0,0,0,0,45,0,[['英国仓',380]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0011','AMZ-BJ-2004B','大件','折叠餐桌','Amazon','DE',0,0,0,0,45,0,[['德国仓',110]],'2026-11-17 16:25:00'],
-  // ---------- PD-2026-0012 无线充电器（精品，单平台单站点单SKU）----------
-  ['刘洋','亚马逊六部-二组','PD-2026-0012','AMZ-JP-3004','精品','无线充电器','Amazon','US',2,3420,342000,76800,0,98,[['长迈美东仓',760]],'2026-11-24 06:00:00'],
-  // ---------- PD-2026-0013 硅胶厨房收纳架（精品）----------
-  ['李明','亚马逊二部-一组','PD-2026-0013','AMZ-BJP-4003','精品','硅胶厨房收纳架','eBay','UK',   1, 830, 66400,14200,0,45,[['英国仓',540]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0013','AMZ-BJP-4003B','精品','硅胶厨房收纳架','Amazon','US',  2, 220, 17600, 3700,0,45,[['长迈美东仓',95]],'2026-11-24 06:00:00'],
-  // ---------- PD-2026-0020 北欧实木餐桌（大件，同站点 3 个SKU）----------
-  ['王芳','亚马逊二部-二组','PD-2026-0020','AMZ-DJ-5001','大件','北欧实木餐桌','Amazon','US',2,120,12000,3000, 0,28,[['长迈美东仓',30]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0020','AMZ-DJ-5002','大件','北欧实木餐桌','Amazon','US',1,230,23000,5800, 0,28,[['谷仓美西20号仓',45]],'2026-11-24 06:00:00'],
-  ['王芳','亚马逊二部-二组','PD-2026-0020','AMZ-DJ-5003','大件','北欧实木餐桌','Amazon','US',0,  0,     0,   0,23, 0,[['谷仓美西20号仓',25]],'2026-11-24 06:00:00'],
-  // ---------- PD-2026-0021 便携咖啡机（精品）----------
-  ['张伟','亚马逊六部-一组','PD-2026-0021','AMZ-JP-6001','精品','便携咖啡机','Amazon','US',  3,410,41000,10200,0,60,[['长迈美东仓',60]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0021','AMZ-JP-6001B','精品','便携咖啡机','Amazon','US',1,120,12000, 3000,0,60,[['谷仓美西20号仓',35]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0021','AMZ-JP-6002','精品','便携咖啡机','Amazon','DE',1,175,17500, 4400,0,60,[['德国仓',25]],'2026-11-24 06:00:00'],
-  ['张伟','亚马逊六部-一组','PD-2026-0021','AMZ-JP-6003','精品','便携咖啡机','eBay','US',  1,265,26500, 6600,0,60,[['长迈美东仓',40]],'2026-11-23 22:10:00'],
-  // ---------- PD-2026-0022 折叠储物柜（大件）----------
-  ['李明','亚马逊二部-一组','PD-2026-0022','AMZ-DJ-7001','大件','折叠储物柜','Amazon','US',2,90,9000,2200, 0,12,[['长迈美东仓',20]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0022','AMZ-DJ-7002','大件','折叠储物柜','Amazon','US',1,160,16000,4000,0,12,[['谷仓美西20号仓',35]],'2026-11-24 06:00:00'],
-  ['李明','亚马逊二部-一组','PD-2026-0022','AMZ-DJ-7003','大件','折叠储物柜','Amazon','UK',0,  0,    0,   0,16,12,[['英国仓',15]],'2026-11-15 10:00:00'],
-  // ---------- PD-2026-0023 智能感应夜灯（精品）----------
-  ['刘洋','亚马逊六部-二组','PD-2026-0023','AMZ-JP-8001','精品','智能感应夜灯','eBay','US',   1,305,24400,6100,0,40,[['长迈美东仓',50]],'2026-11-24 06:00:00'],
-  ['刘洋','亚马逊六部-二组','PD-2026-0023','AMZ-JP-8002','精品','智能感应夜灯','Amazon','DE',1,195,15600,3900,0,40,[['德国仓',30]],'2026-11-24 06:00:00']
+  // ---------- I316930 北欧简约落地灯（大件；US 两仓、UK、Walmart；FBAUS-8K2AU 两仓有货，归属库存大的长迈美东仓）----------
+  ['李明','亚马逊二部-一组','Y2US','I316930','FBAUS-8K2AU-I316930','大件产品','北欧简约落地灯','Amazon','US','sys',1,1600,248000,58000,22,'长迈美东仓',520,180,720,1500],
+  ['李明','亚马逊二部-一组','Y2US','I316930','FBAUS-8K2AV-I316930','大件产品','北欧简约落地灯','Amazon','US','sys',1, 420, 61000,14000,22,'长迈美东仓',520, 40,180, 380],
+  ['李明','亚马逊二部-一组','Y2UK','I316930','FBAUK-9K2AU-I316930','大件产品','北欧简约落地灯','Amazon','UK','sys',1,1426,197520,50600, 0,'英国仓',520,120,480, 950],
+  ['李明','亚马逊二部-一组','W2US','I316930','WMAUS-7K2AU-I316930','大件产品','北欧简约落地灯','Walmart','US','sys',1, 310, 43400,10800,35,'谷仓美西20号仓',520, 20, 90, 200],
+  // ---------- I316941 便携折叠露营桌椅套装（大件；三仓全零销量，海外仓滞销主场景）----------
+  ['王芳','亚马逊二部-二组','Y2US','I316941','FBAUS-6X2AU-I316941','大件产品','便携折叠露营桌椅套装','Amazon','US','sys',1,0,0,0,18,'长迈美东仓',430,0,0,0],
+  ['王芳','亚马逊二部-二组','Y2US','I316941','FBAUS-6X2AV-I316941','大件产品','便携折叠露营桌椅套装','Amazon','US','sys',1,0,0,0,18,'谷仓美西20号仓',430,0,0,0],
+  ['王芳','亚马逊二部-二组','Y2UK','I316941','FBAUK-2E9AU-I316941','大件产品','便携折叠露营桌椅套装','Amazon','UK','sys',1,0,0,0,25,'英国仓',430,0,0,0],
+  // ---------- I316952 多功能置物架（大件）----------
+  ['张伟','亚马逊六部-一组','Y2US','I316952','FBAUS-04XAU-I316952','大件产品','多功能置物架','Amazon','US','sys',1,1890,340200,86400,0,'谷仓美西20号仓',480,220,900,1800],
+  ['张伟','亚马逊六部-一组','Y2US','I316952','FBAUS-04XAV-I316952','大件产品','多功能置物架','Amazon','US','sys',1, 260, 46800,11700,0,'长迈美东仓',480, 30,120, 240],
+  ['张伟','亚马逊六部-一组','Y2UK','I316952','FBAUK-2E9AV-I316952','大件产品','多功能置物架','Amazon','UK','sys',1,   0,     0,    0,45,'英国仓',480,0,0,0],
+  // ---------- I316963 智能温湿度计（精品；同一产品编码跨 eBay / Amazon 两个平台）----------
+  ['刘洋','亚马逊六部-二组','E2US','I316963','EBAUS-JP3AU-I316963','精品产品','智能温湿度计','eBay','US','sys',1,0,0,0,32,'长迈美东仓',390,0,0,0],
+  ['刘洋','亚马逊六部-二组','Y2US','I316963','FBAUS-67PAU-I316963','精品产品','智能温湿度计','Amazon','US','sys',1,0,0,0,32,'谷仓美西20号仓',390,0,0,0],
+  // ---------- I316974 家用收纳柜（大件）----------
+  ['李明','亚马逊二部-一组','W2US','I316974','WMAUS-7K2BU-I316974','大件产品','家用收纳柜','Walmart','US','sys',1,0,0,0,25,'谷仓美西20号仓',450,0,0,0],
+  ['李明','亚马逊二部-一组','Y2US','I316974','FBAUS-BJ2AU-I316974','大件产品','家用收纳柜','Amazon','US','sys',1,0,0,0,25,'长迈美东仓',450,0,0,0],
+  // ---------- I316985 迷你蓝牙音箱（精品）----------
+  ['王芳','亚马逊二部-二组','Y2US','I316985','FBAUS-6X2BU-I316985','精品产品','迷你蓝牙音箱','Amazon','US','sys',1,1600,144000,33600,0,'长迈美东仓',510,190,780,1550],
+  ['王芳','亚马逊二部-二组','Y2US','I316985','FBAUS-6X2BV-I316985','精品产品','迷你蓝牙音箱','Amazon','US','sys',1, 640, 57600,13440,0,'谷仓美西20号仓',510, 70,300, 600],
+  ['王芳','亚马逊二部-二组','Y2DE','I316985','FBADE-604AU-I316985','精品产品','迷你蓝牙音箱','Amazon','DE','sys',1,1000, 90000,21000,0,'德国仓',510,110,470, 940],
+  // ---------- I316996 快充数据线套装（精品；US 两仓、JP 待上架；其中一个 SKU 挂 2 条 listing）----------
+  ['李明','亚马逊二部-一组','Y2US','I316996','FBAUS-JP3AU-I316996','精品产品','快充数据线套装','Amazon','US','sys',2,3100,124000,38000,0,'长迈美东仓',560,380,1600,3200],
+  ['李明','亚马逊二部-一组','Y2US','I316996','FBAUS-JP3AV-I316996','精品产品','快充数据线套装','Amazon','US','sys',1, 820, 32800, 9800,0,'长迈美东仓',560, 90, 400, 800],
+  ['李明','亚马逊二部-一组','E2US','I316996','EBAUS-JP3AU-I316996','精品产品','快充数据线套装','eBay','US','sys',1,1230, 49200,15000,0,'长迈美东仓',560,140, 600,1200],
+  ['李明','亚马逊二部-一组','Y2JP','I316996','FBAJP-75KAU-I316996','精品产品','快充数据线套装','Amazon','JP','up',   0,   0,     0,    0,12,'日本仓',560,0,0,0],
+  // ---------- I317007 无线充电器（精品；UK 站点零库存 → 库存 0 不计滞销天数）----------
+  ['刘洋','亚马逊六部-二组','Y2US','I317007','FBAUS-67PBU-I317007','精品产品','无线充电器','Amazon','US','sys',1,3420,342000,76800,0,'长迈美东仓',600,400,1700,3400],
+  ['刘洋','亚马逊六部-二组','E2UK','I317007','EBAUK-LM2AU-I317007','精品产品','无线充电器','eBay','UK','sys',1,   0,     0,    0,0,'英国仓',600,0,0,0],
+  // ---------- I317018 FBA 精选保温杯（FBA精品；平台仓；同仓 2 个 SKU）----------
+  ['王芳','亚马逊二部-二组','Y2US','I317018','FBAUS-FB9AU-I317018','FBA精品','FBA精选保温杯','Amazon','US','sys',1,1480,118400,29600,0,'FBA-US-EAST1',380,180,760,1500],
+  ['王芳','亚马逊二部-二组','Y2US','I317018','FBAUS-FB9AV-I317018','FBA精品','FBA精选保温杯','Amazon','US','sys',1, 520, 41600,10400,0,'FBA-US-EAST1',380, 60,260, 520],
+  ['王芳','亚马逊二部-二组','Y2DE','I317018','FBADE-FB9AU-I317018','FBA精品','FBA精选保温杯','Amazon','DE','sys',1, 640, 51200,12800,0,'FBA-DE-CENT1',380, 80,320, 640],
+  // ---------- I317029 FBA 折叠露营椅（FBA精品；同产品同站点 3 个 SKU 分属 2 名业务员、2 个平台仓）----------
+  ['李明','亚马逊二部-一组','Y2US','I317029','FBAUS-FB2AU-I317029','FBA精品','FBA折叠露营椅','Amazon','US','sys',1,320,35200,8800,0,'FBA-US-EAST1',420, 40,150,300],
+  ['王芳','亚马逊二部-二组','Y2US','I317029','FBAUS-FB2BV-I317029','FBA精品','FBA折叠露营椅','Amazon','US','sys',1,180,19800,4950,0,'FBA-US-WEST2',420, 22, 85,170],
+  ['李明','亚马逊二部-一组','Y2US','I317029','FBAUS-FB2CV-I317029','FBA精品','FBA折叠露营椅','Amazon','US','sys',1, 95,10450,2610,0,'FBA-US-EAST1',420, 12, 45, 90],
+  // ---------- I317040 FBA 桌面收纳盒（FBA精品；平台仓滞销；销量为 0 → 可售天数无意义）----------
+  ['李明','亚马逊二部-一组','Y2US','I317040','FBAUS-FB3AU-I317040','FBA精品','FBA桌面收纳盒','Amazon','US','sys',1,0,0,0,19,'FBA-US-EAST1',400,0,0,0],
+  ['王芳','亚马逊二部-二组','Y2US','I317040','FBAUS-FB3BV-I317040','FBA精品','FBA桌面收纳盒','Amazon','US','sys',1,0,0,0,28,'FBA-US-WEST2',400,0,0,0],
+  // ---------- I317051 户外折叠推车（大件；未上架，业务上传，英国仓有货）----------
+  ['陈浩','亚马逊七部-一组','Y2UK','I317051','FBAUK-2E9CV-I317051','大件产品','户外折叠推车','Amazon','UK','up',0,0,0,0,46,'英国仓',350,0,0,0],
+  // ---------- I317062 宠物自动喂食器（精品；未上架，业务上传，德国仓有货）----------
+  ['赵强','亚马逊七部-二组','Y2DE','I317062','FBADE-7K2CV-I317062','精品产品','宠物自动喂食器','Amazon','DE','up',0,0,0,0,62,'德国仓',300,0,0,0],
+  // ---------- I317073 折叠便携狗笼（大件；未上架，长迈美东仓 2 个 SKU 均待上架；谷仓美西20号仓有库存但无 SKU）----------
+  ['陈浩','亚马逊七部-一组','Y2US','I317073','FBAUS-9K2CV-I317073','大件产品','折叠便携狗笼','Amazon','US','up',0,0,0,0,38,'长迈美东仓',380,0,0,0],
+  ['陈浩','亚马逊七部-一组','Y2US','I317073','FBAUS-9K2DV-I317073','大件产品','折叠便携狗笼','Amazon','US','up',0,0,0,0,31,'长迈美东仓',380,0,0,0],
+  // ---------- I317084 FBA 硅胶折叠水壶（FBA精品；两个平台仓）----------
+  ['张伟','亚马逊六部-一组','Y2US','I317084','FBAUS-04XCV-I317084','FBA精品','FBA硅胶折叠水壶','Amazon','US','sys',1,1260,100800,25200,0,'FBA-US-EAST1',340,150,640,1300],
+  ['张伟','亚马逊六部-一组','Y2UK','I317084','FBAUK-9K2CV-I317084','FBA精品','FBA硅胶折叠水壶','Amazon','UK','sys',1, 420, 33600, 8400,0,'FBA-UK-MID1',340, 50,210, 420],
+  // ---------- I317095 FBA 车载吸尘器（FBA精品；单 SKU 单仓）----------
+  ['刘洋','亚马逊六部-二组','Y2US','I317095','FBAUS-67PCV-I317095','FBA精品','FBA车载吸尘器','Amazon','US','sys',1, 880, 70400,17600,0,'FBA-US-WEST2',410, 95,400, 800],
+  // ---------- I317108 磁吸手机支架（精品；产品资料创建仅 23 天 → 可售天数走「创建以来销量 ÷ 创建以来天数」特例）----------
+  ['赵强','亚马逊七部-二组','Y2US','I317108','FBAUS-NW3AU-I317108','精品产品','磁吸手机支架','Amazon','US','sys',1, 460, 59800,13800,0,'长迈美东仓',23,110,420,460]
 ];
+
+// 产品编码 × 平台 × 站点 × 仓库 的库存：唯一真值。库存只到产品编码这一层，SKU 维度没有库存字段
+// [产品编码, 平台, 站点, 仓库, 在库, 在途, 更新时间]
+const PROD_STOCK = [
+  ['I316930','Amazon','US','长迈美东仓',   520, 80,'2026-11-24 06:00:00'],
+  ['I316930','Amazon','US','谷仓美西20号仓',300,  0,'2026-11-24 06:00:00'],
+  ['I316930','Amazon','UK','英国仓',       420, 60,'2026-11-24 06:00:00'],
+  ['I316930','Walmart','US','谷仓美西20号仓',160, 0,'2026-11-23 22:10:00'],
+  ['I316941','Amazon','US','长迈美东仓',   860,  0,'2026-11-24 06:00:00'],
+  ['I316941','Amazon','US','谷仓美西20号仓',300, 40,'2026-11-24 06:00:00'],
+  ['I316941','Amazon','UK','英国仓',       140,  0,'2026-11-22 18:30:00'],
+  ['I316952','Amazon','US','谷仓美西20号仓',620,120,'2026-11-24 06:00:00'],
+  ['I316952','Amazon','US','长迈美东仓',   130,  0,'2026-11-24 06:00:00'],
+  ['I316952','Amazon','UK','英国仓',       130,  0,'2026-11-21 09:20:00'],
+  ['I316963','eBay','US','长迈美东仓',     300,  0,'2026-11-24 06:00:00'],
+  ['I316963','Amazon','US','谷仓美西20号仓', 90,  0,'2026-11-23 22:10:00'],
+  ['I316974','Walmart','US','谷仓美西20号仓',450, 0,'2026-11-24 06:00:00'],
+  ['I316974','Amazon','US','长迈美东仓',   120,  0,'2026-11-24 06:00:00'],
+  ['I316985','Amazon','US','长迈美东仓',   560,  0,'2026-11-24 06:00:00'],
+  ['I316985','Amazon','US','谷仓美西20号仓',210, 60,'2026-11-24 06:00:00'],
+  ['I316985','Amazon','DE','德国仓',       420,  0,'2026-11-20 15:45:00'],
+  ['I316996','Amazon','US','长迈美东仓',   900,  0,'2026-11-24 06:00:00'],
+  ['I316996','Amazon','US','谷仓美西20号仓',600, 80,'2026-11-24 06:00:00'],
+  ['I316996','eBay','US','长迈美东仓',      45,  0,'2026-11-24 06:00:00'],
+  ['I316996','Amazon','JP','日本仓',       300,  0,'2026-11-18 08:40:00'],
+  ['I317007','Amazon','US','长迈美东仓',   760,  0,'2026-11-24 06:00:00'],
+  ['I317007','eBay','UK','英国仓',           0,  0,'2026-11-19 11:05:00'],
+  ['I317018','Amazon','US','FBA-US-EAST1', 430,  0,'2026-11-24 06:00:00'],
+  ['I317018','Amazon','DE','FBA-DE-CENT1', 180, 30,'2026-11-21 07:30:00'],
+  ['I317029','Amazon','US','FBA-US-EAST1', 325,  0,'2026-11-24 06:00:00'],
+  ['I317029','Amazon','US','FBA-US-WEST2', 130, 50,'2026-11-24 06:00:00'],
+  ['I317040','Amazon','US','FBA-US-EAST1', 430,  0,'2026-11-24 06:00:00'],
+  ['I317040','Amazon','US','FBA-US-WEST2', 150,  0,'2026-11-20 19:00:00'],
+  ['I317051','Amazon','UK','英国仓',       280,  0,'2026-11-24 06:00:00'],
+  ['I317062','Amazon','DE','德国仓',       150,  0,'2026-11-24 06:00:00'],
+  ['I317073','Amazon','US','长迈美东仓',   180,  0,'2026-11-24 06:00:00'],
+  ['I317073','Amazon','US','谷仓美西20号仓',120,  0,'2026-11-24 06:00:00'],
+  ['I317084','Amazon','US','FBA-US-EAST1', 380,  0,'2026-11-24 06:00:00'],
+  ['I317084','Amazon','UK','FBA-UK-MID1',  150, 20,'2026-11-21 09:20:00'],
+  ['I317095','Amazon','US','FBA-US-WEST2', 260,  0,'2026-11-24 06:00:00'],
+  ['I317108','Amazon','US','长迈美东仓',   200,  0,'2026-11-24 06:00:00']
+];
+
+const STOCK = new Map();        // 产品编码|平台|站点|仓库 -> 在库
+const TRANSIT = new Map();      // 产品编码|平台|站点|仓库 -> 在途
+const STOCK_TIME = new Map();   // 产品编码|平台|站点|仓库 -> 库存更新时间
+const PROD_WH = new Map();      // 产品编码|平台|站点 -> Set(该产品在此站点有库存记录的仓库)
+
+PROD_STOCK.forEach(([code, platform, site, warehouse, onhand, transit, t]) => {
+  const k = [code, platform, site, warehouse].join('|');
+  STOCK.set(k, Number(onhand) || 0);
+  TRANSIT.set(k, Number(transit) || 0);
+  STOCK_TIME.set(k, t);
+  const pk = [code, platform, site].join('|');
+  if (!PROD_WH.has(pk)) PROD_WH.set(pk, new Set());
+  PROD_WH.get(pk).add(warehouse);
+});
 
 let allData = [];
 let _uid = 0;
 RAW.forEach(r => {
-  const [salesman, salesGroup, code, sku, series, name, platform, site,
-         listing, sales, revenue, profit, idleDays, sellableDays, whs, stockUpdateTime] = r;
-  whs.forEach(w => {
-    allData.push({
-      id: ++_uid, salesman, salesGroup, code, sku, series, name, platform, site,
-      warehouse: w[0], listing, sales, revenue, profit, stock: w[1],
-      idleDays, sellableDays, stockUpdateTime
-    });
+  const [salesman, salesGroup, account, code, sku, series, name, platform, site, source,
+         listing, sales, revenue, profit, idleDays, warehouse, createdDays, s7, s30, s60] = r;
+  allData.push({
+    id: ++_uid, salesman, salesGroup, account, code, sku, series, name, platform, site,
+    warehouse, source, listing, sales, revenue, profit, idleDays, createdDays, s7, s30, s60,
+    stockUpdateTime: STOCK_TIME.get([code, platform, site, warehouse].join('|')) || '',
+    // 基线值：销量统计时间切换时按天数占比折算，不破坏原始数据
+    _bSales: sales, _bRevenue: revenue, _bProfit: profit, _bIdle: idleDays
   });
 });
+
+// ---------- 库存读法：只有产品编码这一层，SKU 没有库存 ----------
+function onhandOf(code, platform, site, warehouse) {
+  return STOCK.get([code, platform, site, warehouse].join('|')) || 0;
+}
+function transitOf(code, platform, site, warehouse) {
+  return TRANSIT.get([code, platform, site, warehouse].join('|')) || 0;
+}
+// 可用库存 ＝ 在库 ＋ 在途
+function availableOf(code, platform, site, warehouse) {
+  return onhandOf(code, platform, site, warehouse) + transitOf(code, platform, site, warehouse);
+}
+// 跨仓合计：SKU 不绑仓库，判断「有没有货」和算产品整体可售天数都必须看该产品编码在此平台站点的全部仓库
+function crossOnhandOf(code, platform, site) {
+  let s = 0;
+  (PROD_WH.get([code, platform, site].join('|')) || new Set())
+    .forEach(w => { s += onhandOf(code, platform, site, w); });
+  return s;
+}
+function crossAvailableOf(code, platform, site) {
+  let s = 0;
+  (PROD_WH.get([code, platform, site].join('|')) || new Set())
+    .forEach(w => { s += availableOf(code, platform, site, w); });
+  return s;
+}
+
+// ---------- 加权日均销量 ----------
+// 常规：近 7 天日销 × 40% ＋ 近 30 天日销 × 20% ＋ 近 60 天日销 × 10%（近 N 天均排除当天，往前推）
+// 特例：产品资料创建距今不足 60 天的，改用「创建以来累计销量 ÷ 创建以来天数」
+const WEIGHTED = new Map();
+(function buildWeighted() {
+  const acc = new Map();   // 产品编码|平台|站点 -> { s7, s30, s60, createdDays }
+  allData.forEach(r => {
+    const k = [r.code, r.platform, r.site].join('|');
+    if (!acc.has(k)) acc.set(k, { s7: 0, s30: 0, s60: 0, createdDays: Number(r.createdDays) || 0 });
+    const a = acc.get(k);
+    a.s7 += Number(r.s7) || 0;
+    a.s30 += Number(r.s30) || 0;
+    a.s60 += Number(r.s60) || 0;
+    a.createdDays = Math.max(a.createdDays, Number(r.createdDays) || 0);
+  });
+  acc.forEach((a, k) => {
+    const v = a.createdDays < 60
+      ? (a.createdDays > 0 ? a.s60 / a.createdDays : 0)
+      : (a.s7 / 7) * 0.4 + (a.s30 / 30) * 0.2 + (a.s60 / 60) * 0.1;
+    WEIGHTED.set(k, v);
+  });
+})();
+
+function weightedDailyOf(code, platform, site) {
+  return WEIGHTED.get([code, platform, site].join('|')) || 0;
+}
+
+// 可售天数 ＝ 可用库存 ÷ 加权日均销量，四舍五入取整；日销为 0 时无意义，返回 null
+function sellableDaysOf(available, code, platform, site) {
+  const daily = weightedDailyOf(code, platform, site);
+  if (!daily || daily <= 0) return null;
+  return Math.round(available / daily);
+}
 
 const fmtNum = n => Number(n).toLocaleString('en-US');
 const fmtMoney = n => '¥' + Number(n).toLocaleString('en-US');
@@ -606,23 +839,24 @@ const SYNC = '<span class="tag tag-sync">待同步</span>';
 let filteredData = [...allData];
 let currentPage = 1;
 let pageSize = 20;
-let selectedIds = new Set();      // 存主数据行（业务员+产品编码+平台+站点）分组 key
-let expandedCodes = new Set([   // 默认展开 3 组，便于直观看到「一个主数据行 → 多个 SKU」
-  '王芳|PD-2026-0002|Amazon|US', '李明|PD-2026-0022|Amazon|US', '张伟|PD-2026-0021|Amazon|US'
+let selectedIds = new Set();      // 存主数据行（产品编码+平台+站点+仓库）分组 key
+let expandedCodes = new Set([   // 默认展开首屏的几组，便于直观看到「一个主数据行 → 多个平台SKU」
+  'I317073|Amazon|US|长迈美东仓', 'I316996|Amazon|US|长迈美东仓'
 ]);
 let currentBatchType = '';
 
 // 数值列手动排序：null = 未手动排序（走系统默认排序）；asc / desc = 按该列升降序
 let sortField = null;
 let sortDir = 'asc';
-const SORTABLE = ['listing', 'sales', 'revenue', 'profit', 'stock', 'idleDays', 'sellableDays', 'stockUpdateTime'];
+const SORTABLE = ['listing', 'sales', 'revenue', 'profit', 'stock', 'transit', 'idleDays', 'sellableDays', 'stockUpdateTime'];
 
-// 系统默认排序：可售listing数为 0 的排前面，其次销量升序，再按产品编码
+// 系统默认排序：在线 listing 为 0（还没上架、需要处理的）排前面，其次销量升序，再按产品编码、仓库
 function defaultCompare(a, b) {
   return ((a.agg.listing > 0 ? 1 : 0) - (b.agg.listing > 0 ? 1 : 0))
     || (a.agg.sales - b.agg.sales)
     || a.first.code.localeCompare(b.first.code)
-    || a.first.platform.localeCompare(b.first.platform);
+    || a.first.platform.localeCompare(b.first.platform)
+    || a.first.warehouse.localeCompare(b.first.warehouse);
 }
 
 // 取排序值：数值列取数值，时间列取时间字符串；待同步的行无可比值，统一排到末尾
@@ -659,7 +893,7 @@ function sortGroups(groups) {
 function sortSkus(skus) {
   if (!sortField) return skus;
   return [...skus].sort((a, b) => {
-    const aa = aggOf(a.rows), ba = aggOf(b.rows);
+    const aa = skuAggOf(a.rows), ba = skuAggOf(b.rows);
     const av = sortValue(aa, sortField), bv = sortValue(ba, sortField);
     if (av === null && bv === null) return a.first.sku.localeCompare(b.first.sku);
     if (av === null) return 1;
@@ -699,12 +933,12 @@ function bindSortHeaders() {
   });
 }
 
-// 主数据行唯一性：业务员 + 产品编码 + 平台 + 站点（平台、站点各自唯一）
-function groupKeyOf(r) { return [r.salesman, r.code, r.platform, r.site].join('|'); }
-// 产品编码级唯一性（跨平台站点）：批量修改业务员 / 产品编码时按此粒度生效
-function productKeyOf(r) { return [r.salesman, r.code].join('|'); }
-// 明细数据行唯一性：业务员 + 产品编码 + 平台 + 站点 + 平台SKU
-function skuKeyOf(r) { return [r.salesman, r.code, r.platform, r.site, r.sku].join('|'); }
+// 主数据行唯一性：产品编码 + 平台 + 站点 + 仓库（不含销售账号与业务员——两者只在明细数据行成立）
+function groupKeyOf(r) { return [r.code, r.platform, r.site, r.warehouse].join('|'); }
+// 产品编码级唯一性（跨平台站点仓库）：批量修改产品编码时按此粒度生效
+function productKeyOf(r) { return r.code; }
+// 明细数据行唯一性：平台SKU + 平台 + 站点 + 销售账号 + 业务员（不含仓库——SKU 本身不绑仓库）
+function skuKeyOf(r) { return [r.sku, r.platform, r.site, r.account, r.salesman].join('|'); }
 
 function buildSkuGroups(rows) {
   const map = new Map();
@@ -716,13 +950,31 @@ function buildSkuGroups(rows) {
   return [...map.values()];
 }
 
-function buildGroups(rows) {
+function buildGroups(rows, includeStockOnly = true) {
   const map = new Map();
   rows.forEach(r => {
     const k = groupKeyOf(r);
     if (!map.has(k)) map.set(k, { key: k, rows: [], first: r });
     map.get(k).rows.push(r);
   });
+  // 「有库存、但该仓一个平台SKU 都没有」也要作为主数据行出现——业务正是要找这种压货的仓
+  if (includeStockOnly) {
+    const seedOf = new Map();   // 产品编码|平台|站点 -> 样板行（取产品系列/名称）
+    rows.forEach(r => {
+      const pk = [r.code, r.platform, r.site].join('|');
+      if (!seedOf.has(pk)) seedOf.set(pk, r);
+    });
+    PROD_STOCK.forEach(([code, platform, site, warehouse]) => {
+      const k = [code, platform, site, warehouse].join('|');
+      if (map.has(k)) return;
+      const seed = seedOf.get([code, platform, site].join('|'));
+      if (!seed) return;   // 该产品在这一轮筛选里没有命中任何明细，不补
+      map.set(k, {
+        key: k, rows: [],
+        first: { ...seed, warehouse, stockUpdateTime: STOCK_TIME.get(k) || '' }
+      });
+    });
+  }
   return [...map.values()].map(g => ({ ...g, skus: buildSkuGroups(g.rows) }));
 }
 
@@ -735,15 +987,6 @@ function selectedRows() {
 
 const sumOf = (rows, f) => rows.reduce((a, r) => a + (Number(r[f]) || 0), 0);
 const uniqOf = (rows, f) => [...new Set(rows.map(r => r[f]))];
-// 平台SKU+平台+站点级指标：同一 SKU 同一站点的多仓库行取值相同，须去重后再求和
-function siteSum(rows, f) {
-  const map = new Map();
-  rows.forEach(r => {
-    const k = [r.sku, r.platform, r.site].join('|');
-    if (!map.has(k)) map.set(k, Number(r[f]) || 0);
-  });
-  return [...map.values()].reduce((a, b) => a + b, 0);
-}
 // 非求和字段：取明细行的最大值
 function maxOf(rows, f) {
   return rows.reduce((a, r) => Math.max(a, Number(r[f]) || 0), 0);
@@ -752,55 +995,104 @@ function maxOf(rows, f) {
 function latestUpdateTime(rows) {
   return rows.reduce((a, r) => (!a || r.stockUpdateTime > a ? r.stockUpdateTime : a), '');
 }
+// 库存：直接取「产品×平台×站点×仓库」的唯一真值，不由 SKU 行求和，也不随筛选变化
+function stockOfKey(key) {
+  return STOCK.has(key) ? STOCK.get(key) : 0;
+}
 
-function aggOf(rows) {
+// ---------- 主数据行取数：产品编码 + 平台 + 站点 + 仓库 ----------
+// 入参是分组对象（g），rows 可能为空——「该仓有库存但一个平台SKU 都没有」的主数据行要照样出数
+function aggOf(group) {
+  const rows = group.rows || [];
+  const first = group.first || rows[0];
+  const key = groupKeyOf(first);
+  const { code, platform, site, warehouse } = first;
+  const onhand = onhandOf(code, platform, site, warehouse);
+  const transit = transitOf(code, platform, site, warehouse);
+  const available = onhand + transit;
+
+  // 滞销天数：该产品编码在本仓「在库 ≠ 0」才成立；
+  // 天数口径是「产品编码的销量」连续不变，所以取本行下各 SKU 连续不变天数的最小值
+  // （只要有一个 SKU 出单，产品总量就会变，连续不变就断了）；本行没有 SKU 时无从判断，不出数
+  const idleDays = (onhand !== 0 && rows.length)
+    ? rows.reduce((a, r) => Math.min(a, Number(r.idleDays) || 0), Infinity)
+    : null;
+
   return {
-    listing: siteSum(rows, 'listing'),
-    sales: siteSum(rows, 'sales'),
-    revenue: siteSum(rows, 'revenue'),
-    profit: siteSum(rows, 'profit'),
-    stock: sumOf(rows, 'stock'),
-    idleDays: maxOf(rows, 'idleDays'),
-    sellableDays: maxOf(rows, 'sellableDays'),
-    stockUpdateTime: latestUpdateTime(rows),
+    listing: sumOf(rows, 'listing'),
+    sales: sumOf(rows, 'sales'),
+    revenue: sumOf(rows, 'revenue'),
+    profit: sumOf(rows, 'profit'),
+    stock: onhand,
+    transit,
+    available,
+    idleDays,
+    // 可售天数＝本仓可用库存 ÷ 加权日均销量
+    sellableDays: sellableDaysOf(available, code, platform, site),
+    weightedDaily: weightedDailyOf(code, platform, site),
+    stockUpdateTime: STOCK_TIME.get(key) || latestUpdateTime(rows),
     sync: rows.some(r => r.pendingSync),
+    createdDays: rows.length ? Math.max(...rows.map(r => Number(r.createdDays) || 0)) : 0,
+    accounts: uniqOf(rows, 'account'),
+    salesmen: uniqOf(rows, 'salesman'),
     platforms: uniqOf(rows, 'platform'),
     sites: uniqOf(rows, 'site'),
     warehouses: uniqOf(rows, 'warehouse')
   };
 }
 
-function whText(list) {
-  const all = list.join('、');
-  return (list.length > 2 || all.length > 16) ? `${list[0]}等${list.length}个仓库` : all;
+// ---------- 明细数据行取数：一行一个平台SKU，不绑仓库 ----------
+function skuAggOf(rows) {
+  const r = rows[0];
+  // 有货判断与可售天数都按「该产品编码在此平台站点的跨仓合计」算，因为 SKU 本身不绑仓库
+  const crossOnhand = crossOnhandOf(r.code, r.platform, r.site);
+  return {
+    listing: sumOf(rows, 'listing'),
+    sales: sumOf(rows, 'sales'),
+    revenue: sumOf(rows, 'revenue'),
+    profit: sumOf(rows, 'profit'),
+    // 滞销天数：产品编码跨仓有在库才成立；天数取「该 SKU 自己的」销量连续不变天数
+    idleDays: crossOnhand > 0 ? Math.min(...rows.map(x => Number(x.idleDays) || 0)) : null,
+    // 可售天数：产品编码在此平台站点的跨仓可用库存 ÷ 加权日均销量（产品整体口径）
+    sellableDays: sellableDaysOf(crossAvailableOf(r.code, r.platform, r.site), r.code, r.platform, r.site),
+    weightedDaily: weightedDailyOf(r.code, r.platform, r.site),
+    sync: rows.some(r => r.pendingSync)
+  };
+}
+
+// 数据来源标签（明细数据行）
+function sourceTag(v) {
+  return v === 'sys'
+    ? '<span class="st-tag st-sys">产品SKU表</span>'
+    : '<span class="st-tag st-up">用户上传</span>';
 }
 
 const typeMap = {
-  salesman: { title: '批量修改业务员', field: 'salesman', label: '业务员' },
-  code: { title: '批量修改产品编码', field: 'code', label: '产品编码' },
-  sku: { title: '批量修改平台SKU', field: 'sku', label: '平台SKU' }
+  account:  { title: '批量修改账号', field: 'account', label: '账号' },
+  platform: { title: '批量修改平台', field: 'platform', label: '平台' },
+  code:     { title: '批量修改产品编码', field: 'code', label: '产品编码' },
+  sku:      { title: '批量修改平台SKU', field: 'sku', label: '平台SKU' },
+  salesman: { title: '批量修改业务员', field: 'salesman', label: '业务员' }
 };
 
-// 该 SKU 的总库存（跨平台站点仓库合计），用于「库存是否为0」
-function skuStock(sku) {
-  return allData.filter(r => r.sku === sku).reduce((a, r) => a + (r.stock || 0), 0);
-}
-
 function initFilters() {
-  const salesmen = [...new Set(allData.map(d => d.salesman))];
-  const salesmanSel = document.getElementById('filterSalesman');
+  const fill = (id, values) => {
+    const sel = document.getElementById(id);
+    values.sort().forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+  };
+  fill('filterSalesman', [...new Set(allData.map(d => d.salesman))]);
+  fill('filterGroup', [...new Set(allData.map(d => d.salesGroup))]);
+  fill('filterAccount', [...new Set(allData.map(d => d.account))]);
+  fill('filterPlatform', [...new Set(allData.map(d => d.platform))]);
+  fill('filterSite', [...new Set(allData.map(d => d.site))]);
+  fill('filterWarehouse', [...new Set(allData.map(d => d.warehouse))]);
   const seriesSel = document.getElementById('filterSeries');
-  salesmen.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; salesmanSel.appendChild(o); });
-  ['大件', '精品'].forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; seriesSel.appendChild(o); });
-  const grpSel = document.getElementById('filterGroup');
-  [...new Set(allData.map(d => d.salesGroup))].sort().forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = x; grpSel.appendChild(o); });
-  const siteSel = document.getElementById('filterSite');
-  [...new Set(allData.map(d => d.site))].sort().forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; siteSel.appendChild(o); });
+  ['大件产品', '精品产品', 'FBA精品'].forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; seriesSel.appendChild(o); });
 }
 
 function renderTable() {
-  // 排序：默认按「可售listing数为 0 优先、销量升序」；用户点数值列表头后按其升降序
-  const groups = sortGroups(buildGroups(filteredData).map(g => ({ ...g, agg: aggOf(g.rows) })));
+  // 排序：默认在线 listing 数为 0（还没上架、需要处理）的排前面、销量升序；用户点数值列表头后按其升降序
+  const groups = sortGroups(buildGroups(filteredData).map(g => ({ ...g, agg: aggOf(g) })));
 
   const start = (currentPage - 1) * pageSize;
   const pageGroups = groups.slice(start, start + pageSize);
@@ -808,67 +1100,85 @@ function renderTable() {
   tbody.innerHTML = '';
 
   if (pageGroups.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="18"><div class="empty-state"><div class="empty-img">🗂</div><p>暂无数据</p></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="20"><div class="empty-state"><div class="empty-img">🗂</div><p>暂无数据</p></div></td></tr>';
   } else {
     pageGroups.forEach(g => {
       const a = g.agg;
       const exp1 = expandedCodes.has(g.key);
       const sel = selectedIds.has(g.key);
-      const can1 = g.skus.length > 0;   // 主行不含平台SKU，须展开才能看到 SKU（单 SKU 产品同理）
-      // ---------- 主数据行：业务员 + 产品编码 + 平台 + 站点（平台、站点各自唯一） ----------
+      const skuCnt = g.skus.length;
+      const onhandTip = `产品 ${g.first.code} 在「${g.first.warehouse}」的在库库存 ${fmtNum(a.stock)}（仓库里现有的实物）。库存只到产品编码这一层，平台SKU 维度没有库存字段；库存归属仓库，不随账号、业务员筛选变化`;
+      const transitTip = `产品 ${g.first.code} 在「${g.first.warehouse}」的在途库存 ${fmtNum(a.transit)}（已发运、尚未入库）。与在库库存同口径，只到产品编码这一级，不随账号、业务员筛选变化。在库 ＋ 在途 ＝ 可用库存 ${fmtNum(a.available)}，可售天数用它做分子`;
+      const idleTip = a.idleDays === null
+        ? `本仓在库为 0，不计有货滞销天数`
+        : `本仓在库 ${fmtNum(a.stock)} ≠ 0。有货滞销天数 ＝ 该产品编码的销量连续不变的天数，取本行下各 SKU 连续不变天数的最小值——只要有一个 SKU 出单，产品编码的总销量就会变，连续不变即中断`;
+      const sellTip = a.sellableDays === null
+        ? `本仓加权日均销量为 0（近 7 / 30 / 60 天均无销量），可售天数无意义，显示 -`
+        : `可售天数 ＝ 本仓可用库存 ${fmtNum(a.available)}（在库 ${fmtNum(a.stock)} ＋ 在途 ${fmtNum(a.transit)}）÷ 加权日均销量 ${a.weightedDaily.toFixed(2)} ≈ ${a.sellableDays} 天`;
+      // ---------- 主数据行：产品编码 + 平台 + 站点 + 仓库（账号、业务员下沉到明细） ----------
       const tr1 = document.createElement('tr');
       tr1.className = 'lv1-row group-first' + (exp1 ? ' parent-expanded' : '') + (sel ? ' selected' : '');
       tr1.innerHTML = `
-        <td class="expand-cell">${can1 ? `<span class="expander" data-code="${g.key}">${exp1 ? '▼' : '▶'}</span>` : ''}</td>
+        <td class="expand-cell">${skuCnt > 0 ? `<span class="expander" data-code="${g.key}">${exp1 ? '▼' : '▶'}</span>` : ''}</td>
         <td><input type="checkbox" class="check row-check" data-group="${g.key}" ${sel ? 'checked' : ''}></td>
-        <td>${g.first.salesman}</td>
-        <td>${g.first.salesGroup}</td>
         <td class="prod-cell"><span class="prod-code">${g.first.code}</span></td>
         <td>${g.first.series}</td>
         <td>${g.first.name}</td>
         <td>${g.first.platform}</td>
         <td>${g.first.site}</td>
-        <td class="wh-col">${whText(a.warehouses)}</td>
-        <td class="num">${a.sync ? SYNC : fmtNum(a.listing)}</td>
+        <td class="wh-col">${g.first.warehouse}</td>
+        <td class="dim">—</td>
+        <td class="dim">—</td>
+        <td class="dim">—</td>
+        <td class="num stock-cell" title="${onhandTip}">${a.stock > 0 ? fmtNum(a.stock) : '<span class="stock-zero">0</span>'}</td>
+        <td class="num stock-cell" title="${transitTip}">${a.transit > 0 ? fmtNum(a.transit) : '<span class="stock-zero">0</span>'}</td>
+        <td class="num ${a.listing > 0 ? '' : 'listing-zero'}">${a.sync ? SYNC : fmtNum(a.listing)}</td>
         <td class="num">${a.sync ? SYNC : fmtNum(a.sales)}</td>
         <td class="num">${a.sync ? SYNC : fmtMoney(a.revenue)}</td>
         <td class="num">${a.sync ? SYNC : fmtMoney(a.profit)}</td>
-        <td class="num">${a.sync ? SYNC : fmtNum(a.stock)}</td>
-        <td class="num">${a.sync ? SYNC : fmtNum(a.idleDays)}</td>
-        <td class="num">${a.sync ? SYNC : fmtNum(a.sellableDays)}</td>
+        <td class="num" title="${idleTip}">${a.sync ? SYNC : (a.idleDays === null ? DASH : fmtNum(a.idleDays))}</td>
+        <td class="num" title="${sellTip}">${a.sync ? SYNC : (a.sellableDays === null ? DASH : fmtNum(a.sellableDays))}</td>
         <td class="time-cell">${a.stockUpdateTime}</td>
       `;
       tbody.appendChild(tr1);
 
       if (!exp1) return;
 
-      // ---------- 明细数据行：一行一个平台SKU，产品信息两行（第一行产品编码、第二行平台SKU） ----------
+      // ---------- 明细数据行：一行一个平台SKU（唯一键＝平台SKU+平台+站点+账号+业务员，不含仓库） ----------
       sortSkus(g.skus).forEach(s => {
-        const sa = aggOf(s.rows);
+        const sa = skuAggOf(s.rows);
+        const idleTip2 = sa.idleDays === null
+          ? `该产品编码在 ${s.first.platform} ${s.first.site} 的跨仓在库为 0，不计有货滞销天数`
+          : `该产品编码跨仓有货；有货滞销天数 ＝ 本平台SKU 自己的销量连续不变的天数（不取同产品其它 SKU 的天数）`;
+        const sellTip2 = sa.sellableDays === null
+          ? `加权日均销量为 0（近 7 / 30 / 60 天均无销量），可售天数无意义，显示 -`
+          : `明细行取产品整体口径：该产品编码在 ${s.first.platform} ${s.first.site} 的跨仓可用库存合计 ÷ 加权日均销量 ${sa.weightedDaily.toFixed(2)} ≈ ${sa.sellableDays} 天。同一产品下各 SKU 此行数值相同`;
         const tr2 = document.createElement('tr');
         tr2.className = 'lv2-row';
         tr2.innerHTML = `
           <td class="expand-cell"></td>
           <td class="pad"></td>
-          <td>${s.first.salesman}</td>
-          <td>${s.first.salesGroup}</td>
           <td class="prod-cell detail-prod">
             <div class="dp-l1">${s.first.code}</div>
             <div class="dp-l2">${s.first.sku}</div>
           </td>
           <td>${s.first.series}</td>
           <td>${s.first.name}</td>
-          <td>${s.first.platform}</td>
-          <td>${s.first.site}</td>
-          <td class="wh-col">${whText(sa.warehouses)}</td>
-          <td class="num">${sa.sync ? SYNC : fmtNum(sa.listing)}</td>
+          <td class="dim">—</td>
+          <td class="dim">—</td>
+          <td class="dim" title="平台SKU 不绑仓库，此行归属上方主数据行的仓库展示">—</td>
+          <td class="acc-cell">${s.first.account}</td>
+          <td>${s.first.salesman}</td>
+          <td class="grp-cell">${s.first.salesGroup}</td>
+          <td class="dim" title="库存只到产品编码级，SKU 维度没有库存字段">—</td>
+          <td class="dim" title="在途库存只到产品编码级，SKU 维度没有该字段">—</td>
+          <td class="num ${sa.listing > 0 ? '' : 'listing-zero'}">${sa.sync ? SYNC : fmtNum(sa.listing)}</td>
           <td class="num">${sa.sync ? SYNC : fmtNum(sa.sales)}</td>
           <td class="num">${sa.sync ? SYNC : fmtMoney(sa.revenue)}</td>
           <td class="num">${sa.sync ? SYNC : fmtMoney(sa.profit)}</td>
-          <td class="num">${sa.sync ? SYNC : fmtNum(sa.stock)}</td>
-          <td class="num">${sa.sync ? SYNC : fmtNum(sa.idleDays)}</td>
-          <td class="num">${sa.sync ? SYNC : fmtNum(sa.sellableDays)}</td>
-          <td class="time-cell">${sa.stockUpdateTime}</td>
+          <td class="num" title="${idleTip2}">${sa.sync ? SYNC : (sa.idleDays === null ? DASH : fmtNum(sa.idleDays))}</td>
+          <td class="num" title="${sellTip2}">${sa.sync ? SYNC : (sa.sellableDays === null ? DASH : fmtNum(sa.sellableDays))}</td>
+          <td class="time-cell"><span class="txt-muted">—</span></td>
         `;
         tbody.appendChild(tr2);
       });
@@ -948,29 +1258,37 @@ function applyFilters() {
   const series = document.getElementById('filterSeries').value;
   const grp = document.getElementById('filterGroup').value;
   const name = document.getElementById('filterName').value.trim().toLowerCase();
+  const account = document.getElementById('filterAccount').value;
+  const platform = document.getElementById('filterPlatform').value;
   const site = document.getElementById('filterSite').value;
+  const warehouse = document.getElementById('filterWarehouse').value;
+  const listed = document.getElementById('filterListed').value;
   const salesZero = document.getElementById('filterSalesZero').value;
   const stockZero = document.getElementById('filterStockZero').value;
-  const listingZero = document.getElementById('filterListingZero').value;
   const searchType = document.getElementById('searchType').value;
   const searchVal = document.getElementById('searchInput').value.trim();
 
   filteredData = allData.filter(d => {
+    // 账号、业务员只存在于明细数据行，筛选时按明细行命中：主行只保留含该账号/业务员的明细
     if (salesman && d.salesman !== salesman) return false;
+    if (account && d.account !== account) return false;
     if (series && d.series !== series) return false;
     if (grp && d.salesGroup !== grp) return false;
     if (name && !d.name.toLowerCase().includes(name)) return false;
+    if (platform && d.platform !== platform) return false;
     if (site && d.site !== site) return false;
-
+    if (warehouse && d.warehouse !== warehouse) return false;
+    // 在线listing数是 SKU 级字段，按明细行命中：主行只保留符合条件的明细行
+    // 在线listing数是否为0：是 = 只看 listing 为 0 的 SKU；否 = 只看 listing 不为 0 的 SKU
+    if (listed === 'yes' && (Number(d.listing) || 0) !== 0) return false;
+    if (listed === 'no' && (Number(d.listing) || 0) === 0) return false;
     if (salesZero === '1' && d.sales !== 0) return false;
     if (salesZero === '0' && d.sales === 0) return false;
 
-    const st = skuStock(d.sku);
+    // 库存按主数据行口径判断（产品×仓库），与账号、业务员无关
+    const st = stockOfKey(groupKeyOf(d));
     if (stockZero === '1' && st !== 0) return false;
     if (stockZero === '0' && st === 0) return false;
-
-    if (listingZero === '1' && d.listing !== 0) return false;
-    if (listingZero === '0' && d.listing === 0) return false;
 
     if (searchVal) {
       const vals = searchVal.split(',').map(s => s.trim()).filter(Boolean);
@@ -990,10 +1308,16 @@ function applyFilters() {
 
 document.getElementById('btnSearch').addEventListener('click', applyFilters);
 document.getElementById('btnReset').addEventListener('click', () => {
-  ['filterSalesman', 'filterGroup', 'filterSeries', 'filterName', 'filterSite', 'filterSalesZero', 'filterStockZero', 'filterListingZero', 'searchInput'].forEach(id => {
+  ['filterSalesman', 'filterGroup', 'filterAccount', 'filterPlatform', 'filterSeries', 'filterName', 'filterSite', 'filterWarehouse', 'filterListed', 'filterSalesZero', 'filterStockZero', 'searchInput'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('searchType').value = 'platformSku';
+  // 日期类型与区间一并恢复默认：销量＝今年 1 月 1 日至今，滞销＝最近三个月
+  TIME.sales = { start: BOUNDS.sales.min, end: TODAY };
+  TIME.idle  = { start: BOUNDS.idle.min,  end: TODAY };
+  dtOwner = 'sales';
+  updateDateRangeText();
+  applyTimeRange();
   filteredData = [...allData];
   currentPage = 1;
   selectedIds.clear();
@@ -1018,7 +1342,7 @@ document.getElementById('confirmImport').addEventListener('click', () => {
 });
 
 document.getElementById('tplLink').addEventListener('click', () => {
-  downloadExcel([['业务员', '产品编码', '平台SKU']], '产品上架追踪-导入模板.xlsx');
+  downloadExcel([['账号', '平台', '产品编码', '平台SKU', '业务员']], '产品上架追踪-导入模板.xlsx');
   showToast('模板下载中...', 'info');
 });
 
@@ -1029,34 +1353,127 @@ fileInput.addEventListener('change', e => {
   if (e.target.files.length) showToast(`已选择文件：${e.target.files[0].name}`, 'info');
 });
 
-// 导出：用户所选数据的所有明细数据行（一行一个平台SKU，与列表明细行一致，每行数值完整）
+// 导出：三张表
+// SHEET1 产品仓库汇总（一行 = 产品编码×平台×站点×仓库）：库存、可售天数在这个粒度
+// SHEET2 SKU 明细（一行 = 平台SKU×平台×站点×账号×业务员，不含仓库）：销量类指标的真实颗粒度
+// SHEET3 口径说明：把公式和统计范围写进文件，业务拿到数能自己对，减少来回问
 document.getElementById('btnExport').addEventListener('click', () => {
   if (selectedIds.size === 0) return;
   const groups = buildGroups(allData).filter(g => selectedIds.has(g.key));
-  const headers = ['业务员', '销售组', '产品编码', '平台SKU', '产品系列', '产品名称', '平台', '站点', '仓库',
-                   '可售listing数', '销量', '销售额', '利润', '库存', '有货滞销天数', '可售天数', '库存更新时间'];
-  const data = [];
+
+  const num = v => (v === null || v === undefined ? '-' : v);
+
+  // ---------- SHEET1 产品仓库汇总 ----------
+  const h1 = ['产品编码', '产品系列', '产品名称', '平台', '站点', '仓库',
+              '在库库存', '在途库存', '可用库存', '加权日均销量', '可售天数',
+              '在线listing数', '销量', '销售额', '利润', '有货滞销天数', '库存更新时间', 'SKU 数'];
+  const d1 = [];
+  groups.forEach(g => {
+    const a = aggOf(g);
+    d1.push([
+      g.first.code, g.first.series, g.first.name, g.first.platform, g.first.site, g.first.warehouse,
+      a.sync ? '待同步' : a.stock,
+      a.sync ? '待同步' : a.transit,
+      a.sync ? '待同步' : a.available,
+      a.sync ? '待同步' : Number(a.weightedDaily.toFixed(4)),
+      a.sync ? '待同步' : num(a.sellableDays),
+      a.sync ? '待同步' : a.listing,
+      a.sync ? '待同步' : a.sales,
+      a.sync ? '待同步' : a.revenue,
+      a.sync ? '待同步' : a.profit,
+      a.sync ? '待同步' : num(a.idleDays),
+      a.stockUpdateTime,
+      g.skus.length
+    ]);
+  });
+
+  // ---------- SHEET2 SKU 明细 ----------
+  const h2 = ['销售账号', '业务员', '销售组', '产品编码', '平台SKU', '产品系列', '产品名称', '平台', '站点',
+              '在线listing数', '销量', '销售额', '利润', '有货滞销天数', '可售天数', '数据来源'];
+  const d2 = [];
   groups.forEach(g => {
     g.skus.forEach(s => {
-      const a = aggOf(s.rows);
-      const sync = a.sync;
-      data.push([
-        s.first.salesman, s.first.salesGroup, s.first.code, s.first.sku, s.first.series, s.first.name,
-        s.first.platform, s.first.site, whText(a.warehouses),
-        sync ? '待同步' : a.listing,
-        sync ? '待同步' : a.sales,
-        sync ? '待同步' : a.revenue,
-        sync ? '待同步' : a.profit,
-        sync ? '待同步' : a.stock,
-        sync ? '待同步' : a.idleDays,
-        sync ? '待同步' : a.sellableDays,
-        a.stockUpdateTime
-      ]);
+      s.rows.forEach(r => {
+        const sa = skuAggOf([r]);
+        const sync = r.pendingSync;
+        d2.push([
+          r.account, r.salesman, r.salesGroup, r.code, r.sku, r.series, r.name, r.platform, r.site,
+          sync ? '待同步' : r.listing,
+          sync ? '待同步' : r.sales,
+          sync ? '待同步' : r.revenue,
+          sync ? '待同步' : r.profit,
+          sync ? '待同步' : num(sa.idleDays),
+          sync ? '待同步' : num(sa.sellableDays),
+          r.source === 'sys' ? '产品SKU表' : '用户上传'
+        ]);
+      });
     });
   });
-  downloadExcel([headers, ...data], '产品上架追踪-导出数据.xlsx');
-  showToast(`已导出 ${groups.length} 个主数据行，共 ${data.length} 行平台SKU明细`, 'success');
+
+  // ---------- SHEET3 口径说明 ----------
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const h3 = ['指标', '公式与口径', '本表取值说明'];
+  const d3 = [
+    ['导出时间', stamp, `共 ${d1.length} 行产品仓库汇总、${d2.length} 行 SKU 明细`],
+    ['主数据行唯一键', '产品编码 ＋ 平台 ＋ 站点 ＋ 仓库', 'SHEET1 一行对应一条'],
+    ['明细数据行唯一键', '平台SKU ＋ 平台 ＋ 站点 ＋ 销售账号 ＋ 业务员', 'SHEET2 一行对应一条；不含仓库，SKU 本身不绑仓库'],
+    ['库存', '只到产品编码级；可用库存 ＝ 在库 ＋ 在途', 'SKU 维度没有库存字段，SHEET2 不输出库存列'],
+    ['在线listing数', '该平台SKU 当前的在线 listing 条数', 'SHEET1 为该行下各 SKU 之和'],
+    ['销量 / 销售额 / 利润', '所选销量统计时间内，SKU×平台×站点级', 'SHEET1 为该行下各 SKU 之和；同一 SKU 只归一个主行，不会重复计算'],
+    ['有货滞销天数（主数据行）', '本仓在库 ≠ 0 时，该产品编码在本平台站点的销量连续不变天数＝本行下各 SKU 连续不变天数的最小值', '在库为 0 时输出 -'],
+    ['有货滞销天数（明细数据行）', '该产品编码跨仓有在库时，该平台SKU 自己的销量连续不变天数', '跨仓在库为 0 时输出 -'],
+    ['加权日均销量', '近7天销量÷7×40% ＋ 近30天销量÷30×20% ＋ 近60天销量÷60×10%（近 N 天均排除当天往前推）；产品资料创建不足 60 天的，改用创建以来累计销量÷创建以来天数', '产品编码×平台×站点级，与仓库无关'],
+    ['可售天数', '可用库存 ÷ 加权日均销量，四舍五入取整', 'SHEET1 按本仓可用库存算；SHEET2 按跨仓可用库存合计算（同产品各 SKU 相同）；加权日均销量为 0 时输出 -']
+  ];
+
+  downloadExcel2Sheets(
+    [
+      { name: '产品仓库汇总', rows: [h1, ...d1] },
+      { name: 'SKU明细', rows: [h2, ...d2] },
+      { name: '口径说明', rows: [h3, ...d3] }
+    ],
+    `产品上架追踪_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.xls`
+  );
+  showToast(`已导出 ${groups.length} 行产品仓库汇总、${d2.length} 行 SKU 明细`, 'success');
 });
+
+// 双 sheet 导出：用 Excel XML Spreadsheet 格式（单文件多工作表，Excel/WPS 均可直接打开）
+function downloadExcel2Sheets(sheets, filename) {
+  const esc = v => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  const cellXml = (v, isNum) => {
+    const n = typeof v === 'number' && isFinite(v);
+    if (n) return `<Cell><Data ss:Type="Number">${v}</Data></Cell>`;
+    return `<Cell><Data ss:Type="String">${esc(v)}</Data></Cell>`;
+  };
+  const sheetXml = (s, idx) => `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Worksheet ss:Name="${esc(s.name).replace(/'/g, '')}">
+ <Table>
+  ${s.rows.map((row, i) => `<Row>${row.map(v => cellXml(v)).join('')}</Row>`).join('\n  ')}
+ </Table>
+ <WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">
+  <FreezePanes/>${idx === 0 ? '<SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane>' : ''}
+ </WorksheetOptions>
+</Worksheet>`;
+  const xml = `<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+${sheets.map(sheetXml).join('\n')}
+</Workbook>`;
+  const blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
 
 function downloadExcel(rows, filename) {
   let csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -1099,31 +1516,54 @@ function openBatchEdit(type) {
   const cfg = typeMap[type];
   document.getElementById('beTitle').textContent = cfg.title;
   const tip = document.querySelector('#batchEditModal .be-tip');
-  tip.innerHTML = type === 'sku'
-    ? '<strong>注意：</strong>平台SKU 变更后，该行数据（可售listing数、销量、销售额、利润、库存）将显示「待同步」，待次日数据刷新后恢复。'
-    : '<strong>说明：</strong>修改业务员 / 产品编码不影响 listing 匹配结果，其他字段保持不变。';
-  // 修改平台SKU 时按 SKU 粒度展示；其余按产品编码粒度展示（同一产品编码跨平台站点合并为一行）
+  const TIPS = {
+    account: '<strong>说明：</strong>账号按明细数据行粒度修改，一行一个平台SKU。账号末两位为站点码（如 Y2US → US），修改后站点同步更新；在线listing数、销量、销售额、利润按新账号次日重新拉取，期间显示「待同步」。在库、在途库存归属仓库，不受影响。',
+    platform: '<strong>说明：</strong>平台按明细数据行粒度修改，一行一个平台SKU。修改后在线listing数、销量、销售额、利润按新平台次日重新匹配，期间显示「待同步」。平台SKU 前缀不会自动改写，如与新平台不符请一并修改平台SKU。',
+    sku: '<strong>注意：</strong>平台SKU 变更后，该明细行的销量、销售额、利润将显示「待同步」，待次日数据刷新后恢复；在库、在途库存为产品×仓库级，不受影响。',
+    salesman: '<strong>说明：</strong>业务员按明细数据行粒度修改，一行＝平台SKU＋平台＋站点＋账号＋业务员（平台SKU 本身不绑仓库）。在库、在途库存归属仓库，不随业务员变更；主数据行不含业务员，故不受本次修改影响。',
+    code: '<strong>说明：</strong>修改产品编码不影响已有 listing 匹配结果，其他字段保持不变。'
+  };
+  tip.innerHTML = TIPS[type] || TIPS.code;
+  // 弹窗字段与导入模板保持一致：账号、平台、产品编码、SKU、业务员
+  // 除产品编码外都按明细数据行粒度（一行一个 SKU）；修改产品编码按产品编码汇总（跨多个 SKU 合并为一行）
+  const isDetail = type !== 'code';
   const prodGroups = buildGroups(allData).filter(g => selectedIds.has(g.key));
   const prodMap = new Map();
   prodGroups.forEach(g => {
     const pk = productKeyOf(g.first);
-    if (!prodMap.has(pk)) prodMap.set(pk, { key: pk, row: g.first, skuCount: 0, sites: [] });
+    if (!prodMap.has(pk)) {
+      prodMap.set(pk, { key: pk, row: g.first, skuCount: 0, accounts: new Set(), platforms: new Set() });
+    }
     const it = prodMap.get(pk);
     it.skuCount += g.skus.length;
-    it.sites.push(`${g.first.platform}/${g.first.site}`);
+    it.accounts.add(g.first.account);
+    it.platforms.add(g.first.platform);
   });
-  const rowsCfg = type === 'sku'
-    ? prodGroups.flatMap(g => g.skus.map(s => ({ key: s.key, row: s.first, tail: `${s.first.name} · ${s.first.platform}/${s.first.site}` })))
-    : [...prodMap.values()].map(it => ({ key: it.key, row: it.row, tail: `${it.row.name} · ${it.skuCount} 个SKU · ${[...new Set(it.sites)].join('、')}` }));
+  const oneOrN = (set, unit) => set.size === 1 ? [...set][0] : `${set.size} 个${unit}`;
+  const rowsCfg = isDetail
+    ? prodGroups.flatMap(g => g.skus.map(s => ({ key: s.key, row: s.first })))
+    : [...prodMap.values()].map(it => ({
+        key: it.key, row: it.row,
+        accTip: oneOrN(it.accounts, '账号'),
+        platTip: oneOrN(it.platforms, '平台'),
+        skuTip: `${it.skuCount} 个 SKU`
+      }));
   const tbody = document.getElementById('beBody');
   tbody.innerHTML = '';
   const thead = document.querySelector('#batchEditModal .be-table thead tr');
+  const head = (field, label, w) => {
+    const editable = type === field;
+    const color = editable ? '#1e5fd9' : '#555';
+    return `<th style="width:${w}px;color:${color};">${label}${editable ? '（可编辑）' : ''}</th>`;
+  };
   thead.innerHTML = `
-    <th style="width:50px;">序号</th>
-    <th style="width:150px;color:${type === 'salesman' ? '#1e5fd9' : '#555'};">业务员${type === 'salesman' ? '（可编辑）' : ''}</th>
-    <th style="width:170px;color:${type === 'code' ? '#1e5fd9' : '#555'};">产品编码${type === 'code' ? '（可编辑）' : ''}</th>
-    <th style="width:170px;color:${type === 'sku' ? '#1e5fd9' : '#555'};">平台SKU${type === 'sku' ? '（可编辑）' : ''}</th>
-    <th>${type === 'sku' ? '产品名称 / 站点' : '产品名称 / SKU 数'}</th>
+    <th style="width:46px;">序号</th>
+    ${head('account', '账号', 100)}
+    ${head('platform', '平台', 96)}
+    ${head('code', '产品编码', 124)}
+    ${head('sku', '平台SKU', 186)}
+    ${head('salesman', '业务员', 96)}
+    <th>产品名称</th>
   `;
   rowsCfg.forEach((cfg, idx) => {
     const row = cfg.row;
@@ -1132,8 +1572,15 @@ function openBatchEdit(type) {
       if (!editable) return `<td style="color:#888;">${row[field]}</td>`;
       return `<td><input type="text" class="be-input" data-key="${cfg.key}" data-field="${field}" value="${row[field]}"></td>`;
     };
-    tr.innerHTML = `<td>${idx + 1}</td>${cell('salesman', type === 'salesman')}${cell('code', type === 'code')}${cell('sku', type === 'sku')}`
-      + `<td style="color:#888;">${cfg.tail}</td>`;
+    const dim = v => `<td style="color:#bbb;">${v}</td>`;
+    tr.innerHTML = `<td>${idx + 1}</td>`
+      + (isDetail
+          ? cell('account', type === 'account') + cell('platform', type === 'platform')
+          : dim(cfg.accTip) + dim(cfg.platTip))
+      + cell('code', type === 'code')
+      + (isDetail ? cell('sku', type === 'sku') : dim(cfg.skuTip))
+      + cell('salesman', type === 'salesman')
+      + `<td style="color:#888;">${row.name}</td>`;
     tbody.appendChild(tr);
   });
   batchEditModal.classList.add('show');
@@ -1142,31 +1589,36 @@ function openBatchEdit(type) {
 document.getElementById('closeBatchEdit').addEventListener('click', () => batchEditModal.classList.remove('show'));
 document.getElementById('cancelBatchEdit').addEventListener('click', () => batchEditModal.classList.remove('show'));
 document.getElementById('confirmBatchEdit').addEventListener('click', () => {
-  let skuChanged = false;
-  const edits = {};
-  const keyFn = currentBatchType === 'sku' ? skuKeyOf : productKeyOf;
+  // 除产品编码按产品级匹配外，账号 / 平台 / SKU / 业务员都按明细数据行粒度匹配
+  const keyFn = currentBatchType === 'code' ? productKeyOf : skuKeyOf;
+  // 先收集全部待改目标再统一应用：改账号会连带改站点与主键，边改边匹配会漏行
+  const targets = [];
   document.querySelectorAll('#beBody .be-input').forEach(input => {
     const k = input.dataset.key;
     const field = input.dataset.field;
-    const row = allData.find(d => keyFn(d) === k);
-    if (row && row[field] !== input.value) {
-      edits[k] = edits[k] || {};
-      edits[k][field] = input.value;
-    }
-  });
-  Object.keys(edits).forEach(k => {
-    allData.forEach(r => {
-      if (keyFn(r) !== k) return;
-      Object.keys(edits[k]).forEach(f => {
-        r[f] = edits[k][f];
-        if (f === 'sku') { r.pendingSync = true; skuChanged = true; }
-      });
+    const val = input.value;
+    allData.filter(d => keyFn(d) === k).forEach(row => {
+      if (String(row[field]) !== val) targets.push({ row, field, val });
     });
   });
+
+  const SITE_OF_ACCOUNT = /([A-Za-z]{2})$/;   // 账号末两位为站点码，如 Y2US → US
+  targets.forEach(({ row, field, val }) => {
+    row[field] = val;
+    // 改账号时站点跟着变，否则会出现「Y2DE 账号 + US 站点」这种自相矛盾的行
+    if (field === 'account') {
+      const m = String(val).match(SITE_OF_ACCOUNT);
+      if (m) row.site = m[1].toUpperCase();
+    }
+    // 账号 / 平台 / SKU 变更后，平台侧指标要按新归属次日重新匹配
+    if (field === 'sku' || field === 'account' || field === 'platform') row.pendingSync = true;
+  });
+
   batchEditModal.classList.remove('show');
   selectedIds.clear();
   applyFilters();
-  showToast(skuChanged ? '批量修改成功，平台SKU 变更的数据将显示「待同步」' : '批量修改成功', 'success');
+  const needSync = ['sku', 'account', 'platform'].includes(currentBatchType);
+  showToast(needSync ? '批量修改成功，变更的数据将显示「待同步」' : '批量修改成功', 'success');
 });
 
 function showToast(msg, type) {
@@ -1184,8 +1636,13 @@ function showToast(msg, type) {
   document.body.appendChild(tip);
   const place = e => {
     const w = tip.offsetWidth || 300;
-    tip.style.left = Math.min(e.clientX + 14, window.innerWidth - w - 12) + 'px';
-    tip.style.top = (e.clientY + 16) + 'px';
+    const h = tip.offsetHeight || 100;
+    const left = Math.max(12, Math.min(e.clientX + 14, window.innerWidth - w - 12));
+    let top = e.clientY + 16;
+    // 下方放不下就翻到光标上方，避免长文案被视口底部截掉
+    if (top + h > window.innerHeight - 12) top = Math.max(12, e.clientY - h - 12);
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
   };
   document.querySelectorAll('.qmark').forEach(el => {
     el.addEventListener('mouseenter', e => {
@@ -1198,8 +1655,282 @@ function showToast(msg, type) {
   });
 })();
 
+// ===================== 时间范围复合筛选 =====================
+const pad2 = n => String(n).padStart(2, '0');
+const ymdOf = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const sod = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const TODAY = sod(new Date());
+function addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+function addMonths(d, n) {
+  const x = new Date(d), day = x.getDate();
+  x.setDate(1); x.setMonth(x.getMonth() + n);
+  const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate();
+  x.setDate(Math.min(day, last));
+  return x;
+}
+// 含首含尾的天数
+const spanDays = (a, b) => Math.round((sod(b) - sod(a)) / 86400000) + 1;
+
+// 可选范围：销量最远今年 1 月 1 日；有货滞销最远最近三个月
+const BOUNDS = {
+  sales: { min: new Date(TODAY.getFullYear(), 0, 1), max: TODAY },
+  idle:  { min: addMonths(TODAY, -3), max: TODAY }
+};
+const TIME = {
+  sales: { start: BOUNDS.sales.min, end: TODAY },
+  idle:  { start: BOUNDS.idle.min, end: TODAY }
+};
+
+function clampRange(owner, s, e) {
+  const b = BOUNDS[owner];
+  let x = sod(s), y = sod(e);
+  if (x > y) { const t = x; x = y; y = t; }
+  if (x < b.min) x = sod(b.min);
+  if (y > b.max) y = sod(b.max);
+  return { start: x, end: y };
+}
+
+// 快捷区间（未夹取，提交时再夹到可选范围内）
+function shortcutRange(k) {
+  const t = TODAY;
+  switch (k) {
+    case 'today':     return { s: t, e: t };
+    case 'lastWeek': {
+      const dow = (t.getDay() + 6) % 7;           // 周一为 0
+      const thisMon = addDays(t, -dow);
+      return { s: addDays(thisMon, -7), e: addDays(thisMon, -1) };
+    }
+    case 'thisMonth': return { s: new Date(t.getFullYear(), t.getMonth(), 1), e: t };
+    case 'lastMonth': return { s: new Date(t.getFullYear(), t.getMonth() - 1, 1), e: new Date(t.getFullYear(), t.getMonth(), 0) };
+    case 'last3m':    return { s: addMonths(t, -3), e: t };
+    case 'thisYear':  return { s: new Date(t.getFullYear(), 0, 1), e: t };
+  }
+  return { s: t, e: t };
+}
+
+// 按所选天数折算销量类指标，滞销天数按区间长度封顶
+function applyTimeRange() {
+  const salesSpan = spanDays(TIME.sales.start, TIME.sales.end);
+  const ytdSpan = spanDays(BOUNDS.sales.min, TODAY);
+  const factor = Math.max(0, Math.min(1, salesSpan / ytdSpan));
+  const idleSpan = spanDays(TIME.idle.start, TIME.idle.end);
+  allData.forEach(d => {
+    d.sales = Math.round(d._bSales * factor);
+    d.revenue = Math.round(d._bRevenue * factor);
+    d.profit = Math.round(d._bProfit * factor);
+    d.idleDays = Math.min(d._bIdle, idleSpan);
+  });
+}
+
+const dateTypeSel  = document.getElementById('dateTypeSel');
+const dateRangeField = document.getElementById('dateRangeField');
+const dateRangeText  = document.getElementById('dateRangeText');
+const calPop = document.getElementById('calPop');
+const calMain = document.getElementById('calMain');
+
+// 当前生效的日期类型（sales / idle）
+let dtOwner = 'sales';
+
+function updateDateRangeText() {
+  const S = TIME.sales, I = TIME.idle;
+  const T = TIME[dtOwner];
+  dateRangeText.innerHTML =
+    `<span>${ymdOf(T.start)}</span><span class="dr-sep"> - </span><span>${ymdOf(T.end)}</span>`;
+  dateTypeSel.value = dtOwner;
+  dateRangeField.title =
+    dtOwner === 'sales'
+      ? `销量统计时间：控制销量、销售额、利润；最远可选 ${ymdOf(BOUNDS.sales.min)}（今年 1 月 1 日）`
+      : `有货滞销统计时间：控制有货滞销天数；最远可选 ${ymdOf(BOUNDS.idle.min)}（最近三个月）`;
+
+  // 表头问号说明跟随所选口径
+  const tip = (f, t) => { const el = document.querySelector(`th[data-sort="${f}"] .qmark`); if (el) el.dataset.tip = t; };
+  tip('sales', `${ymdOf(S.start)} 至 ${ymdOf(S.end)}（所选销量统计时间）内，该产品的累计销量`);
+  tip('revenue', `${ymdOf(S.start)} 至 ${ymdOf(S.end)}（所选销量统计时间）内，该产品的累计销售额`);
+  tip('profit', `${ymdOf(S.start)} 至 ${ymdOf(S.end)}（所选销量统计时间）内，该产品的累计利润`);
+  tip('idleDays', `有货滞销天数 ＝ 销量连续不变的天数（销量一直不动，说明货压在仓里没消耗），库存为 0 时不计、显示 —。主数据行与明细数据行口径不同：主数据行看「本仓在库 ≠ 0」，天数＝该产品编码在本平台站点的销量连续不变天数，取本行下各 SKU 连续不变天数的最小值（任一 SKU 出单，产品总量就会变）；明细数据行看「该产品编码跨仓有在库」，天数＝该平台SKU 自己的销量连续不变天数。所选有货滞销统计时间用于限定观察窗口：在 ${ymdOf(I.start)} 至 ${ymdOf(I.end)} 内比较销量是否连续不变，故天数不超过窗口长度`);
+}
+
+// ---------- 日历 ----------
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+const CAL = { owner: 'sales', vy: TODAY.getFullYear(), vm: TODAY.getMonth(), s: 0, e: 0 };
+
+function monthIndex(y, m) { return y * 12 + m; }
+
+function renderCal() {
+  const b = BOUNDS[CAL.owner];
+  const minIdx = monthIndex(b.min.getFullYear(), b.min.getMonth());
+  const maxIdx = monthIndex(b.max.getFullYear(), b.max.getMonth());
+  const curIdx = monthIndex(CAL.vy, CAL.vm);
+  let html = '';
+
+  for (let i = 0; i < 2; i++) {
+    const idx = curIdx + i;
+    const y = Math.floor(idx / 12), m = idx % 12;
+    const first = new Date(y, m, 1);
+    const startW = first.getDay();
+    const daysIn = new Date(y, m + 1, 0).getDate();
+    const prevDays = new Date(y, m, 0).getDate();
+
+    // 可选区间不足一年（销量最长 12 个月、滞销最长 3 个月），故不设年跳，只保留月翻页
+    const canPrevM = curIdx > minIdx;
+    const canNextM = curIdx + 1 < maxIdx;
+
+    // 头部：‹ 置于整体最左、› 置于整体最右，标题各自居中（空槽用占位保持对称）
+    const leftNavs = i === 0
+      ? `<span class="nav ${canPrevM ? '' : 'dis'}" data-nav="-1">‹</span>`
+      : '<span class="nav-holder"></span>';
+    const rightNavs = i === 1
+      ? `<span class="nav ${canNextM ? '' : 'dis'}" data-nav="1">›</span>`
+      : '<span class="nav-holder"></span>';
+
+    html += `<div class="cal-m"><div class="cal-m-hd">${leftNavs}`;
+    html += `<span class="ttl">${y} 年 ${m + 1} 月</span>`;
+    html += `${rightNavs}</div><div class="cal-grid">`;
+    html += WD.map(w => `<div class="wd">${w}</div>`).join('');
+
+    for (let c = 0; c < 42; c++) {
+      const off = c - startW;
+      let d, out = false;
+      if (off < 0) { d = new Date(y, m - 1, prevDays + off + 1); out = true; }
+      else if (off >= daysIn) { d = new Date(y, m + 1, off - daysIn + 1); out = true; }
+      else d = new Date(y, m, off + 1);
+
+      const t = d.getTime();
+      const lo = sod(b.min).getTime(), hi = sod(b.max).getTime();
+      const dis = t < lo || t > hi;
+      const cls = ['day'];
+      if (out) cls.push('out');
+      if (dis) cls.push('dis');
+      if (ymdOf(d) === ymdOf(TODAY)) cls.push('today');
+      const s = Math.min(CAL.s, CAL.e), e = Math.max(CAL.s, CAL.e);
+      if (t >= s && t <= e) cls.push(t === s || t === e ? 'se' : 'in');
+      html += `<div class="${cls.join(' ')}" data-d="${ymdOf(d)}">${d.getDate()}</div>`;
+    }
+    html += `</div></div>`;
+  }
+  calMain.innerHTML = html;
+
+  // 「今年」只在销量统计时间可选
+  document.querySelectorAll('#calSide .cs-item').forEach(el => {
+    el.style.display = (el.dataset.k === 'thisYear' && CAL.owner !== 'sales') ? 'none' : '';
+    const sc = shortcutRange(el.dataset.k);
+    const r = clampRange(CAL.owner, sc.s, sc.e);
+    el.classList.toggle('on', ymdOf(r.start) === ymdOf(sod(new Date(CAL.s))) && ymdOf(r.end) === ymdOf(sod(new Date(CAL.e))));
+  });
+}
+
+function openCal(owner, anchor) {
+  CAL.owner = owner;
+  CAL.s = TIME[owner].start.getTime();
+  CAL.e = TIME[owner].end.getTime();
+  // 让右面板落在结束月
+  const eIdx = monthIndex(TIME[owner].end.getFullYear(), TIME[owner].end.getMonth());
+  const startIdx = Math.max(0, eIdx - 1);
+  CAL.vy = Math.floor(startIdx / 12);
+  CAL.vm = startIdx % 12;
+  renderCal();
+
+  calPop.classList.add('show');
+  const r = anchor.getBoundingClientRect();
+  const w = calPop.offsetWidth, h = calPop.offsetHeight;
+  let left = r.left;
+  let top = r.bottom + 6;
+  if (left + w > window.innerWidth - 12) left = Math.max(12, window.innerWidth - w - 12);
+  if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 6);
+  calPop.style.left = left + 'px';
+  calPop.style.top = top + 'px';
+  anchor.classList.add('on');
+}
+
+function closeCal() {
+  calPop.classList.remove('show');
+  dateRangeField.classList.remove('on');
+}
+
+function commitCalRange() {
+  const r = clampRange(CAL.owner, new Date(CAL.s), new Date(CAL.e));
+  TIME[CAL.owner] = r;
+  updateDateRangeText();
+  applyTimeRange();
+  applyFilters();
+  showToast(`${CAL.owner === 'sales' ? '销量统计时间' : '有货滞销统计时间'}已设为 ${ymdOf(r.start)} 至 ${ymdOf(r.end)}`, 'success');
+  closeCal();
+}
+
+// 日期点击 / 月份翻页
+calMain.addEventListener('click', e => {
+  const nav = e.target.closest('.nav');
+  if (nav) {
+    if (nav.classList.contains('dis')) return;
+    const step = parseInt(nav.dataset.nav, 10);
+    let idx = monthIndex(CAL.vy, CAL.vm) + step;
+    const b = BOUNDS[CAL.owner];
+    const minIdx = monthIndex(b.min.getFullYear(), b.min.getMonth());
+    const maxIdx = monthIndex(b.max.getFullYear(), b.max.getMonth());
+    idx = Math.max(minIdx, Math.min(maxIdx - 1, idx));
+    CAL.vy = Math.floor(idx / 12);
+    CAL.vm = ((idx % 12) + 12) % 12;
+    renderCal();
+    return;
+  }
+  const day = e.target.closest('.day');
+  if (!day || day.classList.contains('dis')) return;
+  const d = sod(new Date(day.dataset.d + 'T00:00:00'));
+  const t = d.getTime();
+  if (!CAL.s || CAL.e !== CAL.s) {
+    CAL.s = t; CAL.e = t;   // 第一次点击：定起点，等终点
+    renderCal();
+    return;
+  }
+  // 第二次点击：定终点并提交
+  if (t < CAL.s) { CAL.e = CAL.s; CAL.s = t; } else { CAL.e = t; }
+  renderCal();
+  commitCalRange();
+});
+
+// 快捷区间
+document.querySelectorAll('#calSide .cs-item').forEach(el => {
+  el.addEventListener('click', () => {
+    if (el.style.display === 'none') return;
+    const sc = shortcutRange(el.dataset.k);
+    CAL.s = sod(sc.s).getTime();
+    CAL.e = sod(sc.e).getTime();
+    renderCal();
+    commitCalRange();
+  });
+});
+
+// ---- 合并控件：左段「日期类型」下拉 ----
+dateTypeSel.addEventListener('change', e => {
+  e.stopPropagation();
+  dtOwner = dateTypeSel.value;
+  updateDateRangeText();
+  // 日历若正展开，切到新的日期类型并重定位
+  if (calPop.classList.contains('show')) openCal(dtOwner, dateRangeField);
+});
+
+// ---- 合并控件：右段日期区间，点击直接弹日历 ----
+dateRangeField.addEventListener('click', e => {
+  e.stopPropagation();
+  if (calPop.classList.contains('show')) { closeCal(); return; }
+  openCal(dtOwner, dateRangeField);
+});
+
+// 点空白处收起
+document.addEventListener('click', e => {
+  // 日历内点击会触发重绘，e.target 已脱离文档，此时不视为「点击外部」
+  if (!e.target.isConnected) return;
+  const inCal = e.target.closest('#calPop');
+  const inField = e.target.closest('#dateRangeField');
+  const inSel = e.target.closest('#dateTypeSel');
+  if (calPop.classList.contains('show') && !inCal && !inField && !inSel) closeCal();
+});
+
 initFilters();
 bindSortHeaders();
+updateDateRangeText();
+applyTimeRange();
+filteredData = [...allData];
 renderTable();
 </script>
 </body>
