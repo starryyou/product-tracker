@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<!-- build: 2026-11-30 16:25:00 | V10.5 字段名统一为「平台SKU」（导入模板、批量修改菜单与弹窗表头、唯一键描述）| V10.4 批量修改扩到五个字段（账号 / 平台 / 产品编码 / SKU / 业务员），与导入模板一一对应；改账号时站点随末两位同步 | V10.3 导入模板改为 5 字段（账号、平台、产品编码、SKU、业务员），站点由账号带出；批量修改弹窗同步为 7 列（序号/账号/平台/产品编码/SKU/业务员/产品名称），「修改平台SKU」改为「修改SKU」 | V10.2 业务员后新增独立「销售组」列，业务员单元格不再带销售组小字 | V10.1 产品信息列去掉数据来源标签；「库存」拆成「在库库存」+「在途库存」两列（都只到产品编码级）；筛选器「销售账号」改为「账号」、「在线listing数」改为「在线listing数是否为0」（是/否） | V10 明细行唯一性去掉仓库（改为平台SKU+平台+站点+账号+业务员）；库存拆在库/在途/可用且只到产品编码级；可售天数改为「可用库存÷加权日均销量」（近7/30/60天加权40%/20%/10%，创建不足60天走特例），取消仓型限制；有货滞销天数主行取明细最小值、明细取 SKU 自身；导出改三 Sheet（汇总+明细+口径说明） | V9.1 编码格式真实化（产品编码 I+6位、SKU 站点码-流水码-产品编码、账号 2位+站点码）；「上架状态」改为「在线listing数」；产品信息去掉 SKU 数徽标；可售天数仅平台仓有口径、海外仓显示 -；有货滞销天数改为销量连续不变天数，前置产品编码跨仓库存合计 > 0 -->
+<!-- build: 2026-12-08 17:25:00 | V11.3 导入模板加「仓库」（共 6 列），「仓库」可由用户维护且支持批量修改；站点改由仓库决定（原由账号末两位决定），改仓库时站点自动同步 | V11.2 Tab2 改名「未上架产品关系维护」 | V11.1 「日期类型」合并为「销量统计时间」（唯一时间，控制销量/销售额/可售天数/有货滞销天数）；Tab2 改名「待上架产品」并删掉「数据来源」筛选与列；修批量修改按钮误判 Tab1 勾选集合导致点击无响应 | V11 双 Tab：新增「上架关系维护」页签（维护账号/平台/产品编码/平台SKU/业务员五个字段，导入与批量修改均在此页，改后状态转「待生效」，次日 9:00 流转进追踪列表）；追踪列表删除「利润」字段（19 列）；导入与批量修改按钮随 Tab 显隐 | V10.5 字段名统一为「平台SKU」（导入模板、批量修改菜单与弹窗表头、唯一键描述）| V10.4 批量修改扩到五个字段（账号 / 平台 / 产品编码 / SKU / 业务员），与导入模板一一对应；改账号时站点随末两位同步 | V10.3 导入模板改为 5 字段（账号、平台、产品编码、SKU、业务员），站点由账号带出；批量修改弹窗同步为 7 列（序号/账号/平台/产品编码/SKU/业务员/产品名称），「修改平台SKU」改为「修改SKU」 | V10.2 业务员后新增独立「销售组」列，业务员单元格不再带销售组小字 | V10.1 产品信息列去掉数据来源标签；「库存」拆成「在库库存」+「在途库存」两列（都只到产品编码级）；筛选器「销售账号」改为「账号」、「在线listing数」改为「在线listing数是否为0」（是/否） | V10 明细行唯一性去掉仓库（改为平台SKU+平台+站点+账号+业务员）；库存拆在库/在途/可用且只到产品编码级；可售天数改为「可用库存÷加权日均销量」（近7/30/60天加权40%/20%/10%，创建不足60天走特例），取消仓型限制；有货滞销天数主行取明细最小值、明细取 SKU 自身；导出改三 Sheet（汇总+明细+口径说明） | V9.1 编码格式真实化（产品编码 I+6位、SKU 站点码-流水码-产品编码、账号 2位+站点码）；「上架状态」改为「在线listing数」；产品信息去掉 SKU 数徽标；可售天数仅平台仓有口径、海外仓显示 -；有货滞销天数改为销量连续不变天数，前置产品编码跨仓库存合计 > 0 -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>产品上架追踪</title>
 <style>
@@ -226,7 +226,7 @@ tr.selected td { background: #eef1ff; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* 数值列对齐与合并单元格 */
-.table-wrap table { min-width: 1880px; table-layout: fixed; }
+.table-wrap table { min-width: 1870px; table-layout: fixed; }
 th.num, td.num { text-align: right; }
 .th-sub { font-weight: 400; color: #999; font-size: 11px; }
 td.merged { vertical-align: top; }
@@ -273,6 +273,35 @@ td.wh-col { white-space: normal; line-height: 1.4; }
 .st-up  { background: #fdf6ec; border: 1px solid #f6dcb6; color: #a8730f; }
 .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; display: inline-block; }
 td.grp-cell { color: #4a5568; font-size: 11.5px; white-space: nowrap; }
+
+/* 子 Tab 切换（与顶部导航 .tab-item 区分开） */
+.sub-tabs { display: flex; background: #fff; border-bottom: 1px solid #ebebeb; margin-bottom: 14px; }
+.sub-tab { padding: 11px 22px; font-size: 13.5px; color: #5a6b85; cursor: pointer;
+           border-bottom: 2px solid transparent; user-select: none; transition: color .15s; }
+.sub-tab:hover { color: #688DF5; }
+.sub-tab.active { color: #688DF5; border-bottom-color: #688DF5; font-weight: 500; }
+.sub-tab .cnt { font-size: 11.5px; color: #9aa4b2; margin-left: 4px; }
+.sub-tab.active .cnt { color: #688DF5; }
+
+/* 数据流转提示条 */
+.notice-bar { display: flex; gap: 10px; align-items: flex-start; background: #f0f4fe;
+              border: 1px solid #d6e2fb; border-radius: 6px; padding: 10px 14px;
+              margin-bottom: 14px; font-size: 12.5px; color: #3f5573; line-height: 1.75; }
+.nb-ico { flex: 0 0 16px; width: 16px; height: 16px; border-radius: 50%; background: #688DF5;
+          color: #fff; font-size: 11px; font-style: normal; display: flex;
+          align-items: center; justify-content: center; margin-top: 3px; }
+
+/* 关系维护表 */
+#t2Table { min-width: 0; width: 100%; table-layout: fixed; }
+.filter-item .dr-field.standalone { display: inline-flex; align-items: center; gap: 5px; height: 30px;
+  padding: 0 10px; border: 1px solid #d9d9d9; border-radius: 4px; background: #fff;
+  font-size: 12px; color: #333; cursor: pointer; white-space: nowrap; transition: border-color .2s, box-shadow .2s; }
+.filter-item .dr-field.standalone:hover { border-color: #7fa6f0; }
+.filter-item .dr-field.standalone.on { border-color: #1e5fd9; box-shadow: 0 0 0 2px rgba(30,95,217,0.1); }
+.sku-cell { color: #4a5568; font-size: 12px; }
+.wh-cell { color: #4a5568; font-size: 12px; }
+.st-on  { color: #2f9e44; }
+.st-pend { color: #e08a00; }
 td.acc-cell { color: #4a5568; font-variant-numeric: tabular-nums; font-size: 12px; }
 td.dim { color: #c9d0da; }
 /* 在线 listing = 0 的（还没上架、待处理）用橙色提示，肉眼一眼能捞出来 */
@@ -377,9 +406,9 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
   <div class="main">
     <!-- Page header -->
     <div class="page-hd">
-      <div class="page-title">产品上架追踪<span class="ver-badge">V10.5 · 产品×仓库</span></div>
+      <div class="page-title">产品上架追踪<span class="ver-badge">V11.3 · 双 Tab</span></div>
       <div class="page-actions">
-        <div class="dropdown-btn">
+        <div class="dropdown-btn" data-tab="tab2">
           <button class="btn btn-primary" id="btnBatchEdit" disabled>
             批量修改 <span id="batchArrow">▲</span>
           </button>
@@ -388,13 +417,23 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
             <div class="dm-item" data-type="platform"><span class="icon">✎</span> 修改平台</div>
             <div class="dm-item" data-type="code"><span class="icon">✎</span> 修改产品编码</div>
             <div class="dm-item" data-type="sku"><span class="icon">✎</span> 修改平台SKU</div>
+            <div class="dm-item" data-type="warehouse"><span class="icon">✎</span> 修改仓库</div>
             <div class="dm-item" data-type="salesman"><span class="icon">✎</span> 修改业务员</div>
           </div>
         </div>
-        <button class="btn btn-primary" id="btnImport">导入</button>
-        <button class="btn btn-primary" id="btnExport" disabled>导出</button>
+        <button class="btn btn-primary" id="btnImport" data-tab="tab2">导入</button>
+        <button class="btn btn-primary" id="btnExport" data-tab="tab1" disabled>导出</button>
       </div>
     </div>
+
+    <!-- Tab bar -->
+    <div class="sub-tabs">
+      <div class="sub-tab active" data-tab="tab1">产品上架与动销追踪<span class="cnt" id="tab1Count"></span></div>
+      <div class="sub-tab" data-tab="tab2">未上架产品关系维护<span class="cnt" id="tab2CountLabel"></span></div>
+    </div>
+
+    <!-- ============ Tab 1：产品上架与动销追踪 ============ -->
+    <div id="tab1Pane">
 
     <!-- Filter panel -->
     <div class="filter-panel">
@@ -466,17 +505,10 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
           </div>
         </div>
         <div class="filter-item">
-          <label>日期类型</label>
-          <div class="date-type-ctrl">
-            <select class="filter-select dt-select" id="dateTypeSel">
-              <option value="sales">销量统计时间</option>
-              <option value="idle">有货滞销统计时间</option>
-            </select>
-            <span class="dt-divider"></span>
-            <div class="dr-field" id="dateRangeField" title="点击选择日期区间">
-              <span class="dr-ico">📅</span>
-              <span class="dr-val" id="dateRangeText">开始日期 - 结束日期</span>
-            </div>
+          <label>销量统计时间</label>
+          <div class="dr-field standalone" id="dateRangeField" title="点击选择日期区间">
+            <span class="dr-ico">📅</span>
+            <span class="dr-val" id="dateRangeText">开始日期 - 结束日期</span>
           </div>
         </div>
         <div class="filter-item" style="margin-left:auto;">
@@ -502,7 +534,7 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
     <!-- Table -->
     <div class="table-wrap">
       <div class="table-hd">
-        <div class="left-info">共 <span class="hl" id="rowCount">0</span> 条数据，已选 <span class="hl" id="selectedCount">0</span> 条<span style="color:#bbb;margin-left:10px;" title="主数据行唯一键＝产品编码+平台+站点+仓库；明细数据行唯一键＝平台SKU+平台+站点+销售账号+业务员（不含仓库，SKU 本身不绑仓库）；库存只到产品编码级，SKU 维度没有库存字段；在线listing数、销量、销售额、利润＝主行等于明细之和；有货滞销天数主行取明细最小值、明细取 SKU 自身；可售天数＝可用库存÷加权日均销量">ⓘ 主数据行＝产品编码＋平台＋站点＋仓库；展开后一行一个平台SKU（唯一键＝平台SKU＋平台＋站点＋账号＋业务员，不含仓库）；库存分在库、在途两列，都只到产品编码级，SKU 没有库存字段；在线listing数、销量、销售额、利润＝明细之和</span></div>
+        <div class="left-info">共 <span class="hl" id="rowCount">0</span> 条数据，已选 <span class="hl" id="selectedCount">0</span> 条<span style="color:#bbb;margin-left:10px;" title="主数据行唯一键＝产品编码+平台+站点+仓库；明细数据行唯一键＝平台SKU+平台+站点+销售账号+业务员（不含仓库，SKU 本身不绑仓库）；库存只到产品编码级，SKU 维度没有库存字段；在线listing数、销量、销售额＝主行等于明细之和；有货滞销天数主行取明细最小值、明细取 SKU 自身；可售天数＝可用库存÷日均销量">ⓘ 主数据行＝产品编码＋平台＋站点＋仓库；展开后一行一个平台SKU（唯一键＝平台SKU＋平台＋站点＋账号＋业务员，不含仓库）；库存分在库、在途两列，都只到产品编码级，SKU 没有库存字段；在线listing数、销量、销售额＝明细之和</span></div>
         <div class="right-tools">
           <span class="tool-item">隐藏1列</span>
           <span class="tool-item">⚙ 设置</span>
@@ -513,10 +545,10 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
       </div>
       <table>
         <colgroup>
-          <col style="width:34px;"><col style="width:40px;"><col style="width:176px;"><col style="width:88px;"><col style="width:132px;">
-          <col style="width:76px;"><col style="width:58px;"><col style="width:110px;"><col style="width:96px;"><col style="width:96px;">
-          <col style="width:120px;"><col style="width:90px;"><col style="width:82px;"><col style="width:108px;"><col style="width:82px;">
-          <col style="width:100px;"><col style="width:90px;"><col style="width:104px;"><col style="width:86px;"><col style="width:116px;">
+          <col style="width:34px;"><col style="width:40px;"><col style="width:172px;"><col style="width:88px;"><col style="width:132px;">
+          <col style="width:76px;"><col style="width:58px;"><col style="width:112px;"><col style="width:96px;"><col style="width:96px;">
+          <col style="width:108px;"><col style="width:100px;"><col style="width:100px;"><col style="width:134px;"><col style="width:76px;">
+          <col style="width:88px;"><col style="width:124px;"><col style="width:100px;"><col style="width:118px;">
         </colgroup>
         <thead>
           <tr>
@@ -536,9 +568,8 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
             <th class="num sortable" data-sort="listing">在线listing数<span class="qmark" data-tip="SKU 级指标：该平台SKU 当前有几条在线 listing，同一 SKU 挂多个变体或店铺时按实际条数计。主数据行＝本主行下各明细数据行的在线 listing 数之和；仅业务上传、还没有在线 listing 的 SKU 计 0">?</span><span class="sort-ind"></span></th>
             <th class="num sortable" data-sort="sales">销量<span class="qmark" data-tip="所选销量统计时间内，本行下各明细行的销量之和。销量是 SKU×平台×站点级，与仓库无关；同一 SKU 只归属一个主数据行，因此主行合计＝明细合计，不会重复计算">?</span><span class="sort-ind"></span></th>
             <th class="num sortable" data-sort="revenue">销售额<span class="qmark" data-tip="所选销量统计时间内，本行下各明细行的销售额之和，口径同销量">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="profit">利润<span class="qmark" data-tip="所选销量统计时间内，本行下各明细行的利润之和，口径同销量">?</span><span class="sort-ind"></span></th>
             <th class="num sortable" data-sort="idleDays">有货滞销天数<span class="qmark" data-tip="销量连续不变的天数，主行与明细行口径不同。主数据行：本仓在库 ≠ 0 时，取该产品编码在本平台站点的销量连续不变天数＝本行下各 SKU 连续不变天数的最小值（任一 SKU 出单，产品总量就变）。明细数据行：该产品编码跨仓有在库时，取该平台SKU 自己的销量连续不变天数。库存为 0 时不计，显示 -">?</span><span class="sort-ind"></span></th>
-            <th class="num sortable" data-sort="sellableDays">可售天数<span class="qmark" data-tip="可售天数 ＝ 可用库存 ÷ 加权日均销量，四舍五入取整。可用库存 ＝ 在库 ＋ 在途。加权日均销量 ＝ 近7天销量÷7×40% ＋ 近30天销量÷30×20% ＋ 近60天销量÷60×10%（近 N 天均排除当天往前推）；产品资料创建距今不足 60 天的，改用创建以来累计销量 ÷ 创建以来天数。主数据行按本仓可用库存算，明细数据行按该产品编码跨仓可用库存合计算（产品整体口径，同产品各 SKU 值相同）。加权日均销量为 0 时显示 -">?</span><span class="sort-ind"></span></th>
+            <th class="num sortable" data-sort="sellableDays">可售天数<span class="qmark" data-tip="可售天数 ＝ 可用库存 ÷ 日均销量，四舍五入取整。可用库存 ＝ 在库 ＋ 在途。日均销量受「销量统计时间」控制：区间越短越贴近近期卖速（≤ 7 天直接用近 7 天日销），区间越长越贴近长期水平，超过 60 天用近 7 / 30 / 60 天加权（40% / 20% / 10%）；产品资料创建距今不足 60 天的，改用创建以来累计销量 ÷ 创建以来天数。主数据行按本仓可用库存算，明细数据行按该产品编码跨仓可用库存合计算（产品整体口径，同产品各 SKU 值相同）。日均销量为 0 时显示 -">?</span><span class="sort-ind"></span></th>
             <th class="sortable" data-sort="stockUpdateTime" title="该仓库库存数据的最近一次更新时间；点击表头按时间升降序">库存更新时间<span class="sort-ind"></span></th>
           </tr>
         </thead>
@@ -550,6 +581,88 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
         <!-- JS render -->
       </div>
     </div>
+
+    </div><!-- /tab1Pane -->
+
+    <!-- ============ Tab 2：上架关系维护 ============ -->
+    <div id="tab2Pane" style="display:none;">
+
+      <div class="notice-bar">
+        <i class="nb-ico">i</i>
+        <div>导入或编辑后的数据会流转进入「<b>产品上架与动销追踪</b>」列表；当天维护的数据，第二天才能看到完整的库存、销量、销售额等字段值。系统每天早上 <b>9:00</b> 进行数据更新。</div>
+      </div>
+
+      <div class="filter-panel">
+        <div class="filter-row">
+          <div class="filter-item">
+            <label>账号</label>
+            <select class="filter-select" id="f2Account"><option value="">全部</option></select>
+          </div>
+          <div class="filter-item">
+            <label>平台</label>
+            <select class="filter-select short" id="f2Platform"><option value="">全部</option></select>
+          </div>
+          <div class="filter-item">
+            <label>产品编码</label>
+            <input type="text" class="filter-input medium" id="f2Code" placeholder="支持模糊搜索">
+          </div>
+          <div class="filter-item">
+            <label>平台SKU</label>
+            <input type="text" class="filter-input medium" id="f2Sku" placeholder="支持模糊搜索">
+          </div>
+          <div class="filter-item">
+            <label>业务员</label>
+            <select class="filter-select" id="f2Salesman"><option value="">全部</option></select>
+          </div>
+          <div class="filter-item">
+            <label>生效状态</label>
+            <select class="filter-select short" id="f2Status">
+              <option value="">全部</option>
+              <option value="on">已生效</option>
+              <option value="pending">待生效</option>
+            </select>
+          </div>
+          <div class="filter-item" style="margin-left:auto;">
+            <button class="btn btn-primary" id="btnSearch2">搜索</button>
+            <button class="btn btn-default" id="btnReset2">重置</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-hd">
+          <div class="left-info">共 <span class="hl" id="t2Total">0</span> 条数据，已选 <span class="hl" id="t2Selected">0</span> 条，其中待生效 <span class="hl" id="t2Pending">0</span> 条<span style="color:#bbb;margin-left:10px;" title="本页只维护「账号 - 平台 - 产品编码 - 平台SKU - 业务员 - 仓库」六个字段的关系。已生效的数据即追踪列表所用的关系；待生效的是当天新导入或刚编辑过的，次日 9:00 数据更新后才进入追踪列表">ⓘ 本页维护账号、平台、产品编码、平台SKU、业务员、仓库六个字段的关系，站点由仓库带出，系统每天 9:00 把待生效数据流转进「产品上架与动销追踪」并补全库存、销量等指标</span></div>
+          <div class="right-tools">
+            <span class="tool-item">⚙ 设置</span>
+          </div>
+        </div>
+        <table id="t2Table">
+          <colgroup>
+            <col style="width:40px;"><col style="width:120px;"><col style="width:100px;"><col style="width:130px;"><col style="width:240px;">
+            <col style="width:130px;"><col style="width:70px;"><col style="width:100px;"><col style="width:100px;"><col style="width:160px;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th><input type="checkbox" class="check" id="t2CheckAll"></th>
+              <th>账号</th>
+              <th>平台</th>
+              <th>产品编码</th>
+              <th>平台SKU</th>
+              <th title="用户维护 SKU 所在的仓库；仓库决定站点，改仓库站点会跟着变">仓库</th>
+              <th title="由仓库带出，不可编辑">站点</th>
+              <th>业务员</th>
+              <th>生效状态</th>
+              <th>维护时间</th>
+            </tr>
+          </thead>
+          <tbody id="t2Body">
+            <!-- JS render -->
+          </tbody>
+        </table>
+        <div class="pagination" id="t2Pagination"></div>
+      </div>
+
+    </div><!-- /tab2Pane -->
   </div>
 </div>
 
@@ -563,7 +676,7 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
     <div class="modal-body">
       <div class="import-section">
         <div class="import-section-title">下载模板</div>
-        <div class="import-desc">用于登记<b>尚未上架</b>的产品。请先 <span class="tpl-link" id="tplLink">下载空模板</span>，按模板表头（账号、平台、产品编码、平台SKU、业务员）填写后上传；站点由账号带出，仓库与库存由系统按产品编码自动定位。<br>若上传行的唯一键（平台SKU＋平台＋销售账号＋业务员）与列表已有数据完全相同，以列表已有数据为准，不重复导入。</div>
+        <div class="import-desc">用于登记<b>尚未上架</b>的产品。请先 <span class="tpl-link" id="tplLink">下载空模板</span>，按模板表头（账号、平台、产品编码、平台SKU、业务员、仓库）填写后上传；<b>站点由仓库自动带出</b>，无需填写。<br>若上传行的唯一键（平台SKU＋平台＋账号＋业务员＋仓库）与列表已有数据完全相同，以列表已有数据为准，不重复导入。</div>
       </div>
       <div class="import-section">
         <div class="import-section-title">上传文件</div>
@@ -632,13 +745,13 @@ th.sortable[data-dir="desc"] .sort-ind::after { border-top-color: #1e5fd9; }
 // 指标口径（V10 口径）：
 //   库存 —— 只到「产品编码 × 平台 × 站点 × 仓库」粒度，SKU 维度没有库存字段；
 //            分在库、在途、可用（在库＋在途）三个数，只在主数据行展示
-//   在线listing数 / 销量 / 销售额 / 利润 —— SKU 级，主数据行 ＝ 其下各明细数据行之和
-//   可售天数 —— 产品编码级指标：可用库存 ÷ 加权日均销量
+//   在线listing数 / 销量 / 销售额 —— SKU 级，主数据行 ＝ 其下各明细数据行之和
+//   可售天数 —— 产品编码级指标：可用库存 ÷ 日均销量
 //            主数据行按本仓可用库存算；明细数据行按该产品编码在此平台站点的跨仓可用库存合计算
 //   有货滞销天数 —— 主行：本仓在库 ≠ 0 时，产品编码在该平台站点的销量连续不变天数
 //                  明细行：该产品编码（跨仓）有库存时，该 SKU 的销量连续不变天数
 // 字段顺序：[业务员, 销售组, 销售账号, 产品编码, 平台SKU, 产品系列, 产品名称, 平台, 站点, 数据来源,
-//           在线listing数, 销量, 销售额, 利润, 有货滞销天数, 归属仓库, 产品资料创建天数,
+//           在线listing数, 销量, 销售额, 有货滞销天数, 归属仓库, 产品资料创建天数,
 //           近7天销量, 近30天销量, 近60天销量]
 //   归属仓库 —— SKU 不绑仓库，这里只作为「挂到哪个主数据行下」的定位用；同一 SKU 不重复出现在多个仓库行
 //   创建天数 < 60 的产品，可售天数的日销改走「创建以来销量 ÷ 创建以来天数」
@@ -797,34 +910,40 @@ function crossAvailableOf(code, platform, site) {
   return s;
 }
 
-// ---------- 加权日均销量 ----------
-// 常规：近 7 天日销 × 40% ＋ 近 30 天日销 × 20% ＋ 近 60 天日销 × 10%（近 N 天均排除当天，往前推）
+// ---------- 日均销量（可售天数的分母）----------
+// 取所选销量统计时间对应周期的数据：
+//   区间 ≤ 7 天 → 近 7 天日销；≤ 30 天 → 近 30 天日销；≤ 60 天 → 近 60 天日销
+//   区间 > 60 天 → 近 7 / 30 / 60 天加权（40% / 20% / 10%，均排除当天往前推）
 // 特例：产品资料创建距今不足 60 天的，改用「创建以来累计销量 ÷ 创建以来天数」
-const WEIGHTED = new Map();
-(function buildWeighted() {
-  const acc = new Map();   // 产品编码|平台|站点 -> { s7, s30, s60, createdDays }
+const PROD_SALES = new Map();   // 产品编码|平台|站点 -> { s7, s30, s60, createdDays }
+(function buildProdSales() {
   allData.forEach(r => {
     const k = [r.code, r.platform, r.site].join('|');
-    if (!acc.has(k)) acc.set(k, { s7: 0, s30: 0, s60: 0, createdDays: Number(r.createdDays) || 0 });
-    const a = acc.get(k);
+    if (!PROD_SALES.has(k)) PROD_SALES.set(k, { s7: 0, s30: 0, s60: 0, createdDays: Number(r.createdDays) || 0 });
+    const a = PROD_SALES.get(k);
     a.s7 += Number(r.s7) || 0;
     a.s30 += Number(r.s30) || 0;
     a.s60 += Number(r.s60) || 0;
     a.createdDays = Math.max(a.createdDays, Number(r.createdDays) || 0);
   });
-  acc.forEach((a, k) => {
-    const v = a.createdDays < 60
-      ? (a.createdDays > 0 ? a.s60 / a.createdDays : 0)
-      : (a.s7 / 7) * 0.4 + (a.s30 / 30) * 0.2 + (a.s60 / 60) * 0.1;
-    WEIGHTED.set(k, v);
-  });
 })();
 
 function weightedDailyOf(code, platform, site) {
-  return WEIGHTED.get([code, platform, site].join('|')) || 0;
+  const p = PROD_SALES.get([code, platform, site].join('|'));
+  if (!p) return 0;
+  const win = spanDays(TIME.start, TIME.end);
+  if (p.createdDays < 60 && win >= 60) {
+    return p.createdDays > 0 ? p.s60 / p.createdDays : 0;
+  }
+  const d7 = p.s7 / 7, d30 = p.s30 / 30, d60 = p.s60 / 60;
+  // 区间越短越贴近近期卖速，区间越长越贴近长期水平
+  if (win <= 7)  return d7;
+  if (win <= 30) return d7 + (d30 - d7) * (win - 7) / 23;
+  if (win <= 60) return d30 + (d60 - d30) * (win - 30) / 30;
+  return d7 * 0.4 + d30 * 0.2 + d60 * 0.1;
 }
 
-// 可售天数 ＝ 可用库存 ÷ 加权日均销量，四舍五入取整；日销为 0 时无意义，返回 null
+// 可售天数 ＝ 可用库存 ÷ 日均销量，四舍五入取整；日销为 0 时无意义，返回 null
 function sellableDaysOf(available, code, platform, site) {
   const daily = weightedDailyOf(code, platform, site);
   if (!daily || daily <= 0) return null;
@@ -848,7 +967,7 @@ let currentBatchType = '';
 // 数值列手动排序：null = 未手动排序（走系统默认排序）；asc / desc = 按该列升降序
 let sortField = null;
 let sortDir = 'asc';
-const SORTABLE = ['listing', 'sales', 'revenue', 'profit', 'stock', 'transit', 'idleDays', 'sellableDays', 'stockUpdateTime'];
+const SORTABLE = ['listing', 'sales', 'revenue', 'stock', 'transit', 'idleDays', 'sellableDays', 'stockUpdateTime'];
 
 // 系统默认排序：在线 listing 为 0（还没上架、需要处理的）排前面，其次销量升序，再按产品编码、仓库
 function defaultCompare(a, b) {
@@ -1027,7 +1146,7 @@ function aggOf(group) {
     transit,
     available,
     idleDays,
-    // 可售天数＝本仓可用库存 ÷ 加权日均销量
+    // 可售天数＝本仓可用库存 ÷ 日均销量
     sellableDays: sellableDaysOf(available, code, platform, site),
     weightedDaily: weightedDailyOf(code, platform, site),
     stockUpdateTime: STOCK_TIME.get(key) || latestUpdateTime(rows),
@@ -1053,7 +1172,7 @@ function skuAggOf(rows) {
     profit: sumOf(rows, 'profit'),
     // 滞销天数：产品编码跨仓有在库才成立；天数取「该 SKU 自己的」销量连续不变天数
     idleDays: crossOnhand > 0 ? Math.min(...rows.map(x => Number(x.idleDays) || 0)) : null,
-    // 可售天数：产品编码在此平台站点的跨仓可用库存 ÷ 加权日均销量（产品整体口径）
+    // 可售天数：产品编码在此平台站点的跨仓可用库存 ÷ 日均销量（产品整体口径）
     sellableDays: sellableDaysOf(crossAvailableOf(r.code, r.platform, r.site), r.code, r.platform, r.site),
     weightedDaily: weightedDailyOf(r.code, r.platform, r.site),
     sync: rows.some(r => r.pendingSync)
@@ -1072,6 +1191,7 @@ const typeMap = {
   platform: { title: '批量修改平台', field: 'platform', label: '平台' },
   code:     { title: '批量修改产品编码', field: 'code', label: '产品编码' },
   sku:      { title: '批量修改平台SKU', field: 'sku', label: '平台SKU' },
+  warehouse:{ title: '批量修改仓库', field: 'warehouse', label: '仓库' },
   salesman: { title: '批量修改业务员', field: 'salesman', label: '业务员' }
 };
 
@@ -1100,7 +1220,7 @@ function renderTable() {
   tbody.innerHTML = '';
 
   if (pageGroups.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="20"><div class="empty-state"><div class="empty-img">🗂</div><p>暂无数据</p></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="19"><div class="empty-state"><div class="empty-img">🗂</div><p>暂无数据</p></div></td></tr>';
   } else {
     pageGroups.forEach(g => {
       const a = g.agg;
@@ -1113,8 +1233,8 @@ function renderTable() {
         ? `本仓在库为 0，不计有货滞销天数`
         : `本仓在库 ${fmtNum(a.stock)} ≠ 0。有货滞销天数 ＝ 该产品编码的销量连续不变的天数，取本行下各 SKU 连续不变天数的最小值——只要有一个 SKU 出单，产品编码的总销量就会变，连续不变即中断`;
       const sellTip = a.sellableDays === null
-        ? `本仓加权日均销量为 0（近 7 / 30 / 60 天均无销量），可售天数无意义，显示 -`
-        : `可售天数 ＝ 本仓可用库存 ${fmtNum(a.available)}（在库 ${fmtNum(a.stock)} ＋ 在途 ${fmtNum(a.transit)}）÷ 加权日均销量 ${a.weightedDaily.toFixed(2)} ≈ ${a.sellableDays} 天`;
+        ? `本仓日均销量为 0（所选统计时间内无销量），可售天数无意义，显示 -`
+        : `可售天数 ＝ 本仓可用库存 ${fmtNum(a.available)}（在库 ${fmtNum(a.stock)} ＋ 在途 ${fmtNum(a.transit)}）÷ 日均销量 ${a.weightedDaily.toFixed(2)} ≈ ${a.sellableDays} 天`;
       // ---------- 主数据行：产品编码 + 平台 + 站点 + 仓库（账号、业务员下沉到明细） ----------
       const tr1 = document.createElement('tr');
       tr1.className = 'lv1-row group-first' + (exp1 ? ' parent-expanded' : '') + (sel ? ' selected' : '');
@@ -1135,7 +1255,6 @@ function renderTable() {
         <td class="num ${a.listing > 0 ? '' : 'listing-zero'}">${a.sync ? SYNC : fmtNum(a.listing)}</td>
         <td class="num">${a.sync ? SYNC : fmtNum(a.sales)}</td>
         <td class="num">${a.sync ? SYNC : fmtMoney(a.revenue)}</td>
-        <td class="num">${a.sync ? SYNC : fmtMoney(a.profit)}</td>
         <td class="num" title="${idleTip}">${a.sync ? SYNC : (a.idleDays === null ? DASH : fmtNum(a.idleDays))}</td>
         <td class="num" title="${sellTip}">${a.sync ? SYNC : (a.sellableDays === null ? DASH : fmtNum(a.sellableDays))}</td>
         <td class="time-cell">${a.stockUpdateTime}</td>
@@ -1151,8 +1270,8 @@ function renderTable() {
           ? `该产品编码在 ${s.first.platform} ${s.first.site} 的跨仓在库为 0，不计有货滞销天数`
           : `该产品编码跨仓有货；有货滞销天数 ＝ 本平台SKU 自己的销量连续不变的天数（不取同产品其它 SKU 的天数）`;
         const sellTip2 = sa.sellableDays === null
-          ? `加权日均销量为 0（近 7 / 30 / 60 天均无销量），可售天数无意义，显示 -`
-          : `明细行取产品整体口径：该产品编码在 ${s.first.platform} ${s.first.site} 的跨仓可用库存合计 ÷ 加权日均销量 ${sa.weightedDaily.toFixed(2)} ≈ ${sa.sellableDays} 天。同一产品下各 SKU 此行数值相同`;
+          ? `日均销量为 0（所选统计时间内无销量），可售天数无意义，显示 -`
+          : `明细行取产品整体口径：该产品编码在 ${s.first.platform} ${s.first.site} 的跨仓可用库存合计 ÷ 日均销量 ${sa.weightedDaily.toFixed(2)} ≈ ${sa.sellableDays} 天。同一产品下各 SKU 此行数值相同`;
         const tr2 = document.createElement('tr');
         tr2.className = 'lv2-row';
         tr2.innerHTML = `
@@ -1175,7 +1294,6 @@ function renderTable() {
           <td class="num ${sa.listing > 0 ? '' : 'listing-zero'}">${sa.sync ? SYNC : fmtNum(sa.listing)}</td>
           <td class="num">${sa.sync ? SYNC : fmtNum(sa.sales)}</td>
           <td class="num">${sa.sync ? SYNC : fmtMoney(sa.revenue)}</td>
-          <td class="num">${sa.sync ? SYNC : fmtMoney(sa.profit)}</td>
           <td class="num" title="${idleTip2}">${sa.sync ? SYNC : (sa.idleDays === null ? DASH : fmtNum(sa.idleDays))}</td>
           <td class="num" title="${sellTip2}">${sa.sync ? SYNC : (sa.sellableDays === null ? DASH : fmtNum(sa.sellableDays))}</td>
           <td class="time-cell"><span class="txt-muted">—</span></td>
@@ -1184,6 +1302,8 @@ function renderTable() {
       });
     });
   }
+  const tc = document.getElementById('tab1Count');
+  if (tc) tc.textContent = `(${groups.length})`;
   updateSelectInfo();
   renderPagination(groups.length);
   bindRowChecks();
@@ -1241,7 +1361,6 @@ function bindRowChecks() {
 function updateSelectInfo() {
   document.getElementById('selectedCount').textContent = selectedIds.size;
   document.getElementById('btnExport').disabled = selectedIds.size === 0;
-  document.getElementById('btnBatchEdit').disabled = selectedIds.size === 0;
   const allKeys = buildGroups(filteredData).map(g => g.key);
   document.getElementById('checkAll').checked = allKeys.length > 0 && allKeys.every(k => selectedIds.has(k));
 }
@@ -1313,9 +1432,8 @@ document.getElementById('btnReset').addEventListener('click', () => {
   });
   document.getElementById('searchType').value = 'platformSku';
   // 日期类型与区间一并恢复默认：销量＝今年 1 月 1 日至今，滞销＝最近三个月
-  TIME.sales = { start: BOUNDS.sales.min, end: TODAY };
-  TIME.idle  = { start: BOUNDS.idle.min,  end: TODAY };
-  dtOwner = 'sales';
+  TIME.start = BOUNDS.min;
+  TIME.end   = TODAY;
   updateDateRangeText();
   applyTimeRange();
   filteredData = [...allData];
@@ -1336,13 +1454,10 @@ const importModal = document.getElementById('importModal');
 document.getElementById('btnImport').addEventListener('click', () => importModal.classList.add('show'));
 document.getElementById('closeImport').addEventListener('click', () => importModal.classList.remove('show'));
 document.getElementById('cancelImport').addEventListener('click', () => importModal.classList.remove('show'));
-document.getElementById('confirmImport').addEventListener('click', () => {
-  importModal.classList.remove('show');
-  showToast('上传成功，已识别 0 条新数据（演示）', 'success');
-});
+// 导入写入逻辑见文件末尾（依赖 Tab2 的 relRows）
 
 document.getElementById('tplLink').addEventListener('click', () => {
-  downloadExcel([['账号', '平台', '产品编码', '平台SKU', '业务员']], '产品上架追踪-导入模板.xlsx');
+  downloadExcel([['账号', '平台', '产品编码', '平台SKU', '业务员', '仓库']], '产品上架追踪-导入模板.xlsx');
   showToast('模板下载中...', 'info');
 });
 
@@ -1365,8 +1480,8 @@ document.getElementById('btnExport').addEventListener('click', () => {
 
   // ---------- SHEET1 产品仓库汇总 ----------
   const h1 = ['产品编码', '产品系列', '产品名称', '平台', '站点', '仓库',
-              '在库库存', '在途库存', '可用库存', '加权日均销量', '可售天数',
-              '在线listing数', '销量', '销售额', '利润', '有货滞销天数', '库存更新时间', 'SKU 数'];
+              '在库库存', '在途库存', '可用库存', '日均销量', '可售天数',
+              '在线listing数', '销量', '销售额', '有货滞销天数', '库存更新时间', 'SKU 数'];
   const d1 = [];
   groups.forEach(g => {
     const a = aggOf(g);
@@ -1380,7 +1495,6 @@ document.getElementById('btnExport').addEventListener('click', () => {
       a.sync ? '待同步' : a.listing,
       a.sync ? '待同步' : a.sales,
       a.sync ? '待同步' : a.revenue,
-      a.sync ? '待同步' : a.profit,
       a.sync ? '待同步' : num(a.idleDays),
       a.stockUpdateTime,
       g.skus.length
@@ -1389,7 +1503,7 @@ document.getElementById('btnExport').addEventListener('click', () => {
 
   // ---------- SHEET2 SKU 明细 ----------
   const h2 = ['销售账号', '业务员', '销售组', '产品编码', '平台SKU', '产品系列', '产品名称', '平台', '站点',
-              '在线listing数', '销量', '销售额', '利润', '有货滞销天数', '可售天数', '数据来源'];
+              '在线listing数', '销量', '销售额', '有货滞销天数', '可售天数', '数据来源'];
   const d2 = [];
   groups.forEach(g => {
     g.skus.forEach(s => {
@@ -1401,7 +1515,6 @@ document.getElementById('btnExport').addEventListener('click', () => {
           sync ? '待同步' : r.listing,
           sync ? '待同步' : r.sales,
           sync ? '待同步' : r.revenue,
-          sync ? '待同步' : r.profit,
           sync ? '待同步' : num(sa.idleDays),
           sync ? '待同步' : num(sa.sellableDays),
           r.source === 'sys' ? '产品SKU表' : '用户上传'
@@ -1421,11 +1534,11 @@ document.getElementById('btnExport').addEventListener('click', () => {
     ['明细数据行唯一键', '平台SKU ＋ 平台 ＋ 站点 ＋ 销售账号 ＋ 业务员', 'SHEET2 一行对应一条；不含仓库，SKU 本身不绑仓库'],
     ['库存', '只到产品编码级；可用库存 ＝ 在库 ＋ 在途', 'SKU 维度没有库存字段，SHEET2 不输出库存列'],
     ['在线listing数', '该平台SKU 当前的在线 listing 条数', 'SHEET1 为该行下各 SKU 之和'],
-    ['销量 / 销售额 / 利润', '所选销量统计时间内，SKU×平台×站点级', 'SHEET1 为该行下各 SKU 之和；同一 SKU 只归一个主行，不会重复计算'],
+    ['销量 / 销售额', '所选销量统计时间内，SKU×平台×站点级', 'SHEET1 为该行下各 SKU 之和；同一 SKU 只归一个主行，不会重复计算'],
     ['有货滞销天数（主数据行）', '本仓在库 ≠ 0 时，该产品编码在本平台站点的销量连续不变天数＝本行下各 SKU 连续不变天数的最小值', '在库为 0 时输出 -'],
     ['有货滞销天数（明细数据行）', '该产品编码跨仓有在库时，该平台SKU 自己的销量连续不变天数', '跨仓在库为 0 时输出 -'],
-    ['加权日均销量', '近7天销量÷7×40% ＋ 近30天销量÷30×20% ＋ 近60天销量÷60×10%（近 N 天均排除当天往前推）；产品资料创建不足 60 天的，改用创建以来累计销量÷创建以来天数', '产品编码×平台×站点级，与仓库无关'],
-    ['可售天数', '可用库存 ÷ 加权日均销量，四舍五入取整', 'SHEET1 按本仓可用库存算；SHEET2 按跨仓可用库存合计算（同产品各 SKU 相同）；加权日均销量为 0 时输出 -']
+    ['日均销量', '随销量统计时间变化：区间越短越贴近近期卖速（≤7 天用近7天日销），越长越贴近长期水平，超 60 天用近7/30/60天加权（40%/20%/10%）；产品资料创建不足 60 天的，改用创建以来累计销量÷创建以来天数', '产品编码×平台×站点级，与仓库无关'],
+    ['可售天数', '可用库存 ÷ 日均销量，四舍五入取整', 'SHEET1 按本仓可用库存算；SHEET2 按跨仓可用库存合计算（同产品各 SKU 相同）；日均销量为 0 时输出 -']
   ];
 
   downloadExcel2Sheets(
@@ -1491,7 +1604,8 @@ const batchArrow = document.getElementById('batchArrow');
 
 btnBatchEdit.addEventListener('click', e => {
   e.stopPropagation();
-  if (selectedIds.size === 0) return;
+  // 按钮只在「未上架产品关系维护」页签出现，判断勾选数要用该页的 t2Selected，不是追踪列表的 selectedIds
+  if (t2Selected.size === 0) return;
   batchMenu.classList.toggle('open');
   batchArrow.textContent = batchMenu.classList.contains('open') ? '▼' : '▲';
 });
@@ -1512,75 +1626,197 @@ document.addEventListener('click', () => {
 });
 
 const batchEditModal = document.getElementById('batchEditModal');
+
+// ==================== Tab 2：上架关系维护 ====================
+// 一条记录 = 一个「账号 + 平台 + 产品编码 + 平台SKU + 业务员」关系，不带仓库与指标
+// status: 'on' 已生效（已进入追踪列表）/ 'pending' 待生效（当天维护，次日 9:00 流转）
+let _relId = 0;
+let relRows = [];
+let t2Selected = new Set();
+let t2Filtered = [];
+
+// 仓库决定站点：一个仓库只有一个物理所在国，维护了仓库站点就唯一确定
+const WAREHOUSE_SITE = {
+  'FBA-US-EAST1': 'US', 'FBA-US-WEST2': 'US',
+  'FBA-UK-MID1': 'UK', 'FBA-DE-CENT1': 'DE',
+  '长迈美东仓': 'US', '谷仓美西20号仓': 'US',
+  '英国仓': 'UK', '德国仓': 'DE', '日本仓': 'JP'
+};
+const siteOfWarehouse = w => WAREHOUSE_SITE[w] || '';
+const WAREHOUSE_LIST = Object.keys(WAREHOUSE_SITE);
+
+(function buildRelRows() {
+  const nameOf = new Map();
+  allData.forEach(r => { if (!nameOf.has(r.code)) nameOf.set(r.code, r.name); });
+
+  // ① 来自「产品系统 > 产品管理 > 产品SKU」表的既有关系，已生效
+  const seen = new Set();
+  allData.forEach(r => {
+    const k = [r.account, r.platform, r.code, r.sku, r.salesman].join('|');
+    if (seen.has(k)) return;
+    seen.add(k);
+    relRows.push({
+      id: ++_relId, account: r.account, platform: r.platform, code: r.code, sku: r.sku,
+      warehouse: r.warehouse, site: siteOfWarehouse(r.warehouse) || r.site,
+      salesman: r.salesman, name: nameOf.get(r.code) || '',
+      source: r.source, status: 'on', updatedAt: r.stockUpdateTime || ''
+    });
+  });
+
+  // ② 当天新维护、还没流转进追踪列表的
+  [
+    { account: 'Y2US', platform: 'Amazon', code: 'I317073', sku: 'FBAUS-9K2EV-I317073', salesman: '陈浩', warehouse: '长迈美东仓', at: '2026-12-08 09:12:00' },
+    { account: 'Y2DE', platform: 'Amazon', code: 'I317084', sku: 'FBADE-9K2CV-I317084', salesman: '王芳', warehouse: '德国仓', at: '2026-12-08 10:05:00' },
+    { account: 'E2US', platform: 'eBay',   code: 'I316985', sku: 'EBAUS-JP3BU-I316985', salesman: '刘洋', warehouse: '谷仓美西20号仓', at: '2026-12-08 11:20:00' }
+  ].forEach(x => {
+    relRows.push({
+      id: ++_relId, account: x.account, platform: x.platform, code: x.code, sku: x.sku,
+      warehouse: x.warehouse, site: siteOfWarehouse(x.warehouse),
+      salesman: x.salesman, name: nameOf.get(x.code) || '',
+      source: 'up', status: 'pending', updatedAt: x.at
+    });
+  });
+})();
+
+function renderT2() {
+  const acc = document.getElementById('f2Account').value;
+  const plat = document.getElementById('f2Platform').value;
+  const code = document.getElementById('f2Code').value.trim().toLowerCase();
+  const sku = document.getElementById('f2Sku').value.trim().toLowerCase();
+  const sman = document.getElementById('f2Salesman').value;
+  const st = document.getElementById('f2Status').value;
+
+  t2Filtered = relRows.filter(r => {
+    if (acc && r.account !== acc) return false;
+    if (plat && r.platform !== plat) return false;
+    if (code && !r.code.toLowerCase().includes(code)) return false;
+    if (sku && !r.sku.toLowerCase().includes(sku)) return false;
+    if (sman && r.salesman !== sman) return false;
+    if (st && r.status !== st) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('t2Body');
+  tbody.innerHTML = '';
+  if (!t2Filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty-state"><div class="empty-img">🗂</div><p>暂无数据</p></div></td></tr>';
+  } else {
+    t2Filtered.forEach(r => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="checkbox" class="check t2-check" data-id="${r.id}" ${t2Selected.has(r.id) ? 'checked' : ''}></td>
+        <td class="acc-cell">${r.account}</td>
+        <td>${r.platform}</td>
+        <td><span class="prod-code">${r.code}</span></td>
+        <td class="sku-cell">${r.sku}</td>
+        <td class="wh-cell">${r.warehouse}</td>
+        <td>${r.site}</td>
+        <td>${r.salesman}</td>
+        <td>${r.status === 'on' ? '<span class="st-on">● 已生效</span>' : '<span class="st-pend">● 待生效</span>'}</td>
+        <td class="time-cell">${r.updatedAt || '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById('t2Total').textContent = t2Filtered.length;
+  document.getElementById('t2Selected').textContent = t2Selected.size;
+  document.getElementById('t2Pending').textContent = t2Filtered.filter(r => r.status === 'pending').length;
+  document.getElementById('tab2CountLabel').textContent = `(${relRows.length})`;
+  document.getElementById('t2CheckAll').checked = t2Filtered.length > 0 && t2Filtered.every(r => t2Selected.has(r.id));
+
+  document.querySelectorAll('.t2-check').forEach(cb => {
+    cb.addEventListener('change', e => {
+      const id = Number(e.target.dataset.id);
+      if (e.target.checked) t2Selected.add(id); else t2Selected.delete(id);
+      renderT2();
+    });
+  });
+  document.getElementById('btnBatchEdit').disabled = t2Selected.size === 0;
+}
+
+document.getElementById('t2CheckAll').addEventListener('change', e => {
+  if (e.target.checked) t2Filtered.forEach(r => t2Selected.add(r.id));
+  else t2Selected.clear();
+  renderT2();
+});
+
+document.getElementById('btnSearch2').addEventListener('click', () => { t2Selected.clear(); renderT2(); });
+document.getElementById('btnReset2').addEventListener('click', () => {
+  ['f2Account', 'f2Platform', 'f2Code', 'f2Sku', 'f2Salesman', 'f2Status'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  t2Selected.clear();
+  renderT2();
+});
+
+// ---------- Tab 切换 ----------
+let activeTab = 'tab1';
+function switchTab(t) {
+  activeTab = t;
+  document.querySelectorAll('.sub-tab').forEach(el => el.classList.toggle('active', el.dataset.tab === t));
+  document.getElementById('tab1Pane').style.display = t === 'tab1' ? '' : 'none';
+  document.getElementById('tab2Pane').style.display = t === 'tab2' ? '' : 'none';
+  document.querySelectorAll('[data-tab]').forEach(el => {
+    if (el.classList.contains('sub-tab')) return;
+    el.style.display = el.dataset.tab === t ? '' : 'none';
+  });
+  if (t === 'tab1') renderTable(); else renderT2();
+}
+
+document.querySelectorAll('.sub-tab').forEach(el => {
+  el.addEventListener('click', () => switchTab(el.dataset.tab));
+});
+
+// ---------- 批量修改：作用在勾选的关系数据上 ----------
 function openBatchEdit(type) {
   const cfg = typeMap[type];
   document.getElementById('beTitle').textContent = cfg.title;
   const tip = document.querySelector('#batchEditModal .be-tip');
   const TIPS = {
-    account: '<strong>说明：</strong>账号按明细数据行粒度修改，一行一个平台SKU。账号末两位为站点码（如 Y2US → US），修改后站点同步更新；在线listing数、销量、销售额、利润按新账号次日重新拉取，期间显示「待同步」。在库、在途库存归属仓库，不受影响。',
-    platform: '<strong>说明：</strong>平台按明细数据行粒度修改，一行一个平台SKU。修改后在线listing数、销量、销售额、利润按新平台次日重新匹配，期间显示「待同步」。平台SKU 前缀不会自动改写，如与新平台不符请一并修改平台SKU。',
-    sku: '<strong>注意：</strong>平台SKU 变更后，该明细行的销量、销售额、利润将显示「待同步」，待次日数据刷新后恢复；在库、在途库存为产品×仓库级，不受影响。',
-    salesman: '<strong>说明：</strong>业务员按明细数据行粒度修改，一行＝平台SKU＋平台＋站点＋账号＋业务员（平台SKU 本身不绑仓库）。在库、在途库存归属仓库，不随业务员变更；主数据行不含业务员，故不受本次修改影响。',
-    code: '<strong>说明：</strong>修改产品编码不影响已有 listing 匹配结果，其他字段保持不变。'
+    account: '<strong>说明：</strong>仅修改所选关系数据的账号。站点由仓库决定，不随账号变化。保存后这些记录变为「待生效」，次日 9:00 数据更新后才进入追踪列表。',
+    platform: '<strong>说明：</strong>仅修改所选关系数据的平台。平台SKU 前缀不会自动改写（FBAUS 属 Amazon、EBAUS 属 eBay），如与新平台不符请一并修改平台SKU。保存后变为「待生效」。',
+    code: '<strong>说明：</strong>仅修改所选关系数据的产品编码，产品系列与名称由新编码带出。保存后变为「待生效」，次日 9:00 按新编码重新读取库存。',
+    sku: '<strong>说明：</strong>仅修改所选关系数据的平台SKU。保存后变为「待生效」，次日 9:00 按新 SKU 重新匹配 listing 与销量。',
+    salesman: '<strong>说明：</strong>仅修改所选关系数据的业务员。保存后变为「待生效」，次日 9:00 生效。',
+    warehouse: '<strong>说明：</strong>修改所选关系数据的仓库。<b>站点随仓库自动更新</b>——一个仓库只在一个国家，如 长迈美东仓 → US、英国仓 → UK、德国仓 → DE。保存后变为「待生效」，次日 9:00 按新仓库重新读取库存。'
   };
   tip.innerHTML = TIPS[type] || TIPS.code;
-  // 弹窗字段与导入模板保持一致：账号、平台、产品编码、SKU、业务员
-  // 除产品编码外都按明细数据行粒度（一行一个 SKU）；修改产品编码按产品编码汇总（跨多个 SKU 合并为一行）
-  const isDetail = type !== 'code';
-  const prodGroups = buildGroups(allData).filter(g => selectedIds.has(g.key));
-  const prodMap = new Map();
-  prodGroups.forEach(g => {
-    const pk = productKeyOf(g.first);
-    if (!prodMap.has(pk)) {
-      prodMap.set(pk, { key: pk, row: g.first, skuCount: 0, accounts: new Set(), platforms: new Set() });
-    }
-    const it = prodMap.get(pk);
-    it.skuCount += g.skus.length;
-    it.accounts.add(g.first.account);
-    it.platforms.add(g.first.platform);
-  });
-  const oneOrN = (set, unit) => set.size === 1 ? [...set][0] : `${set.size} 个${unit}`;
-  const rowsCfg = isDetail
-    ? prodGroups.flatMap(g => g.skus.map(s => ({ key: s.key, row: s.first })))
-    : [...prodMap.values()].map(it => ({
-        key: it.key, row: it.row,
-        accTip: oneOrN(it.accounts, '账号'),
-        platTip: oneOrN(it.platforms, '平台'),
-        skuTip: `${it.skuCount} 个 SKU`
-      }));
-  const tbody = document.getElementById('beBody');
-  tbody.innerHTML = '';
+
+  const rows = relRows.filter(r => t2Selected.has(r.id));
   const thead = document.querySelector('#batchEditModal .be-table thead tr');
   const head = (field, label, w) => {
     const editable = type === field;
-    const color = editable ? '#1e5fd9' : '#555';
-    return `<th style="width:${w}px;color:${color};">${label}${editable ? '（可编辑）' : ''}</th>`;
+    return `<th style="width:${w}px;color:${editable ? '#1e5fd9' : '#555'};">${label}${editable ? '（可编辑）' : ''}</th>`;
   };
   thead.innerHTML = `
     <th style="width:46px;">序号</th>
     ${head('account', '账号', 100)}
     ${head('platform', '平台', 96)}
     ${head('code', '产品编码', 124)}
-    ${head('sku', '平台SKU', 186)}
+    ${head('sku', '平台SKU', 176)}
+    ${head('warehouse', '仓库', 128)}
+    <th style="width:70px;">站点</th>
     ${head('salesman', '业务员', 96)}
     <th>产品名称</th>
   `;
-  rowsCfg.forEach((cfg, idx) => {
-    const row = cfg.row;
+  const tbody = document.getElementById('beBody');
+  tbody.innerHTML = '';
+  rows.forEach((r, idx) => {
     const tr = document.createElement('tr');
     const cell = (field, editable) => {
-      if (!editable) return `<td style="color:#888;">${row[field]}</td>`;
-      return `<td><input type="text" class="be-input" data-key="${cfg.key}" data-field="${field}" value="${row[field]}"></td>`;
+      if (!editable) return `<td style="color:#888;">${r[field]}</td>`;
+      return `<td><input type="text" class="be-input" data-key="${r.id}" data-field="${field}" value="${r[field]}"></td>`;
     };
-    const dim = v => `<td style="color:#bbb;">${v}</td>`;
     tr.innerHTML = `<td>${idx + 1}</td>`
-      + (isDetail
-          ? cell('account', type === 'account') + cell('platform', type === 'platform')
-          : dim(cfg.accTip) + dim(cfg.platTip))
+      + cell('account', type === 'account')
+      + cell('platform', type === 'platform')
       + cell('code', type === 'code')
-      + (isDetail ? cell('sku', type === 'sku') : dim(cfg.skuTip))
+      + cell('sku', type === 'sku')
+      + cell('warehouse', type === 'warehouse')
+      + `<td style="color:#888;">${r.site}</td>`
       + cell('salesman', type === 'salesman')
-      + `<td style="color:#888;">${row.name}</td>`;
+      + `<td style="color:#888;">${r.name}</td>`;
     tbody.appendChild(tr);
   });
   batchEditModal.classList.add('show');
@@ -1589,36 +1825,27 @@ function openBatchEdit(type) {
 document.getElementById('closeBatchEdit').addEventListener('click', () => batchEditModal.classList.remove('show'));
 document.getElementById('cancelBatchEdit').addEventListener('click', () => batchEditModal.classList.remove('show'));
 document.getElementById('confirmBatchEdit').addEventListener('click', () => {
-  // 除产品编码按产品级匹配外，账号 / 平台 / SKU / 业务员都按明细数据行粒度匹配
-  const keyFn = currentBatchType === 'code' ? productKeyOf : skuKeyOf;
-  // 先收集全部待改目标再统一应用：改账号会连带改站点与主键，边改边匹配会漏行
-  const targets = [];
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+  let touched = 0;
   document.querySelectorAll('#beBody .be-input').forEach(input => {
-    const k = input.dataset.key;
+    const id = Number(input.dataset.key);
     const field = input.dataset.field;
-    const val = input.value;
-    allData.filter(d => keyFn(d) === k).forEach(row => {
-      if (String(row[field]) !== val) targets.push({ row, field, val });
-    });
-  });
-
-  const SITE_OF_ACCOUNT = /([A-Za-z]{2})$/;   // 账号末两位为站点码，如 Y2US → US
-  targets.forEach(({ row, field, val }) => {
-    row[field] = val;
-    // 改账号时站点跟着变，否则会出现「Y2DE 账号 + US 站点」这种自相矛盾的行
-    if (field === 'account') {
-      const m = String(val).match(SITE_OF_ACCOUNT);
-      if (m) row.site = m[1].toUpperCase();
+    const row = relRows.find(r => r.id === id);
+    if (!row) return;
+    if (String(row[field]) !== input.value) {
+      row[field] = input.value;
+      if (field === 'warehouse') row.site = siteOfWarehouse(input.value);
+      row.status = 'pending';
+      row.updatedAt = stamp;
+      touched++;
     }
-    // 账号 / 平台 / SKU 变更后，平台侧指标要按新归属次日重新匹配
-    if (field === 'sku' || field === 'account' || field === 'platform') row.pendingSync = true;
   });
-
   batchEditModal.classList.remove('show');
-  selectedIds.clear();
-  applyFilters();
-  const needSync = ['sku', 'account', 'platform'].includes(currentBatchType);
-  showToast(needSync ? '批量修改成功，变更的数据将显示「待同步」' : '批量修改成功', 'success');
+  t2Selected.clear();
+  renderT2();
+  showToast(touched ? `已修改 ${touched} 条，次日 9:00 数据更新后生效` : '没有内容变化', touched ? 'success' : 'info');
 });
 
 function showToast(msg, type) {
@@ -1671,22 +1898,16 @@ function addMonths(d, n) {
 // 含首含尾的天数
 const spanDays = (a, b) => Math.round((sod(b) - sod(a)) / 86400000) + 1;
 
-// 可选范围：销量最远今年 1 月 1 日；有货滞销最远最近三个月
-const BOUNDS = {
-  sales: { min: new Date(TODAY.getFullYear(), 0, 1), max: TODAY },
-  idle:  { min: addMonths(TODAY, -3), max: TODAY }
-};
-const TIME = {
-  sales: { start: BOUNDS.sales.min, end: TODAY },
-  idle:  { start: BOUNDS.idle.min, end: TODAY }
-};
+// 可选范围：最远今年 1 月 1 日
+// 只有这一个统计时间，同时控制销量、销售额、可售天数、有货滞销天数
+const BOUNDS = { min: new Date(TODAY.getFullYear(), 0, 1), max: TODAY };
+const TIME = { start: BOUNDS.min, end: TODAY };
 
-function clampRange(owner, s, e) {
-  const b = BOUNDS[owner];
+function clampRange(s, e) {
   let x = sod(s), y = sod(e);
   if (x > y) { const t = x; x = y; y = t; }
-  if (x < b.min) x = sod(b.min);
-  if (y > b.max) y = sod(b.max);
+  if (x < BOUNDS.min) x = sod(BOUNDS.min);
+  if (y > BOUNDS.max) y = sod(BOUNDS.max);
   return { start: x, end: y };
 }
 
@@ -1708,56 +1929,52 @@ function shortcutRange(k) {
   return { s: t, e: t };
 }
 
-// 按所选天数折算销量类指标，滞销天数按区间长度封顶
+// 按所选统计时间折算：
+//   销量 / 销售额 —— 按天数占比折算
+//   有货滞销天数 —— 按区间长度封顶
+//   可售天数的分母（日均销量）在 weightedDailyOf 里按区间切换周期
 function applyTimeRange() {
-  const salesSpan = spanDays(TIME.sales.start, TIME.sales.end);
-  const ytdSpan = spanDays(BOUNDS.sales.min, TODAY);
-  const factor = Math.max(0, Math.min(1, salesSpan / ytdSpan));
-  const idleSpan = spanDays(TIME.idle.start, TIME.idle.end);
+  const span = spanDays(TIME.start, TIME.end);
+  const ytdSpan = spanDays(BOUNDS.min, TODAY);
+  const factor = Math.max(0, Math.min(1, span / ytdSpan));
   allData.forEach(d => {
     d.sales = Math.round(d._bSales * factor);
     d.revenue = Math.round(d._bRevenue * factor);
     d.profit = Math.round(d._bProfit * factor);
-    d.idleDays = Math.min(d._bIdle, idleSpan);
+    d.idleDays = Math.min(d._bIdle, span);
   });
 }
 
-const dateTypeSel  = document.getElementById('dateTypeSel');
 const dateRangeField = document.getElementById('dateRangeField');
 const dateRangeText  = document.getElementById('dateRangeText');
 const calPop = document.getElementById('calPop');
 const calMain = document.getElementById('calMain');
 
-// 当前生效的日期类型（sales / idle）
-let dtOwner = 'sales';
-
 function updateDateRangeText() {
-  const S = TIME.sales, I = TIME.idle;
-  const T = TIME[dtOwner];
+  const T = TIME;
   dateRangeText.innerHTML =
     `<span>${ymdOf(T.start)}</span><span class="dr-sep"> - </span><span>${ymdOf(T.end)}</span>`;
-  dateTypeSel.value = dtOwner;
   dateRangeField.title =
-    dtOwner === 'sales'
-      ? `销量统计时间：控制销量、销售额、利润；最远可选 ${ymdOf(BOUNDS.sales.min)}（今年 1 月 1 日）`
-      : `有货滞销统计时间：控制有货滞销天数；最远可选 ${ymdOf(BOUNDS.idle.min)}（最近三个月）`;
+    `销量统计时间：同时控制销量、销售额、可售天数、有货滞销天数；最远可选 ${ymdOf(BOUNDS.min)}（今年 1 月 1 日）`;
 
-  // 表头问号说明跟随所选口径
+  // 表头问号说明跟随所选区间
   const tip = (f, t) => { const el = document.querySelector(`th[data-sort="${f}"] .qmark`); if (el) el.dataset.tip = t; };
-  tip('sales', `${ymdOf(S.start)} 至 ${ymdOf(S.end)}（所选销量统计时间）内，该产品的累计销量`);
-  tip('revenue', `${ymdOf(S.start)} 至 ${ymdOf(S.end)}（所选销量统计时间）内，该产品的累计销售额`);
-  tip('profit', `${ymdOf(S.start)} 至 ${ymdOf(S.end)}（所选销量统计时间）内，该产品的累计利润`);
-  tip('idleDays', `有货滞销天数 ＝ 销量连续不变的天数（销量一直不动，说明货压在仓里没消耗），库存为 0 时不计、显示 —。主数据行与明细数据行口径不同：主数据行看「本仓在库 ≠ 0」，天数＝该产品编码在本平台站点的销量连续不变天数，取本行下各 SKU 连续不变天数的最小值（任一 SKU 出单，产品总量就会变）；明细数据行看「该产品编码跨仓有在库」，天数＝该平台SKU 自己的销量连续不变天数。所选有货滞销统计时间用于限定观察窗口：在 ${ymdOf(I.start)} 至 ${ymdOf(I.end)} 内比较销量是否连续不变，故天数不超过窗口长度`);
+  tip('sales', `${ymdOf(T.start)} 至 ${ymdOf(T.end)}（所选销量统计时间）内，该产品的累计销量`);
+  tip('revenue', `${ymdOf(T.start)} 至 ${ymdOf(T.end)}（所选销量统计时间）内，该产品的累计销售额`);
+
+  tip('idleDays', `有货滞销天数 ＝ 销量连续不变的天数（销量一直不动，说明货压在仓里没消耗），库存为 0 时不计、显示 —。主数据行与明细数据行口径不同：主数据行看「本仓在库 ≠ 0」，天数＝该产品编码在本平台站点的销量连续不变天数，取本行下各 SKU 连续不变天数的最小值（任一 SKU 出单，产品总量就会变）；明细数据行看「该产品编码跨仓有在库」，天数＝该平台SKU 自己的销量连续不变天数。观察窗口取所选销量统计时间：在 ${ymdOf(T.start)} 至 ${ymdOf(T.end)} 内比较销量是否连续不变，故天数不超过窗口长度`);
+
+  tip('sellableDays', `可售天数 ＝ 可用库存 ÷ 日均销量，四舍五入取整；可用库存 ＝ 在库 ＋ 在途。日均销量随所选销量统计时间变化：区间越短越贴近近期卖速（≤ 7 天直接用近 7 天日销），区间越长越贴近长期水平，超过 60 天用近 7 / 30 / 60 天加权（40% / 20% / 10%）。主数据行按本仓可用库存算，明细数据行按该产品编码跨仓可用库存合计算。日均销量为 0 时显示 —`);
 }
 
 // ---------- 日历 ----------
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
-const CAL = { owner: 'sales', vy: TODAY.getFullYear(), vm: TODAY.getMonth(), s: 0, e: 0 };
+const CAL = { vy: TODAY.getFullYear(), vm: TODAY.getMonth(), s: 0, e: 0 };
 
 function monthIndex(y, m) { return y * 12 + m; }
 
 function renderCal() {
-  const b = BOUNDS[CAL.owner];
+  const b = BOUNDS;
   const minIdx = monthIndex(b.min.getFullYear(), b.min.getMonth());
   const maxIdx = monthIndex(b.max.getFullYear(), b.max.getMonth());
   const curIdx = monthIndex(CAL.vy, CAL.vm);
@@ -1812,19 +2029,17 @@ function renderCal() {
 
   // 「今年」只在销量统计时间可选
   document.querySelectorAll('#calSide .cs-item').forEach(el => {
-    el.style.display = (el.dataset.k === 'thisYear' && CAL.owner !== 'sales') ? 'none' : '';
     const sc = shortcutRange(el.dataset.k);
-    const r = clampRange(CAL.owner, sc.s, sc.e);
+    const r = clampRange(sc.s, sc.e);
     el.classList.toggle('on', ymdOf(r.start) === ymdOf(sod(new Date(CAL.s))) && ymdOf(r.end) === ymdOf(sod(new Date(CAL.e))));
   });
 }
 
-function openCal(owner, anchor) {
-  CAL.owner = owner;
-  CAL.s = TIME[owner].start.getTime();
-  CAL.e = TIME[owner].end.getTime();
+function openCal(anchor) {
+  CAL.s = TIME.start.getTime();
+  CAL.e = TIME.end.getTime();
   // 让右面板落在结束月
-  const eIdx = monthIndex(TIME[owner].end.getFullYear(), TIME[owner].end.getMonth());
+  const eIdx = monthIndex(TIME.end.getFullYear(), TIME.end.getMonth());
   const startIdx = Math.max(0, eIdx - 1);
   CAL.vy = Math.floor(startIdx / 12);
   CAL.vm = startIdx % 12;
@@ -1848,12 +2063,13 @@ function closeCal() {
 }
 
 function commitCalRange() {
-  const r = clampRange(CAL.owner, new Date(CAL.s), new Date(CAL.e));
-  TIME[CAL.owner] = r;
+  const r = clampRange(new Date(CAL.s), new Date(CAL.e));
+  TIME.start = r.start;
+  TIME.end = r.end;
   updateDateRangeText();
   applyTimeRange();
   applyFilters();
-  showToast(`${CAL.owner === 'sales' ? '销量统计时间' : '有货滞销统计时间'}已设为 ${ymdOf(r.start)} 至 ${ymdOf(r.end)}`, 'success');
+  showToast(`销量统计时间已设为 ${ymdOf(r.start)} 至 ${ymdOf(r.end)}`, 'success');
   closeCal();
 }
 
@@ -1864,7 +2080,7 @@ calMain.addEventListener('click', e => {
     if (nav.classList.contains('dis')) return;
     const step = parseInt(nav.dataset.nav, 10);
     let idx = monthIndex(CAL.vy, CAL.vm) + step;
-    const b = BOUNDS[CAL.owner];
+    const b = BOUNDS;
     const minIdx = monthIndex(b.min.getFullYear(), b.min.getMonth());
     const maxIdx = monthIndex(b.max.getFullYear(), b.max.getMonth());
     idx = Math.max(minIdx, Math.min(maxIdx - 1, idx));
@@ -1900,20 +2116,11 @@ document.querySelectorAll('#calSide .cs-item').forEach(el => {
   });
 });
 
-// ---- 合并控件：左段「日期类型」下拉 ----
-dateTypeSel.addEventListener('change', e => {
-  e.stopPropagation();
-  dtOwner = dateTypeSel.value;
-  updateDateRangeText();
-  // 日历若正展开，切到新的日期类型并重定位
-  if (calPop.classList.contains('show')) openCal(dtOwner, dateRangeField);
-});
-
-// ---- 合并控件：右段日期区间，点击直接弹日历 ----
+// ---- 日期区间，点击直接弹日历 ----
 dateRangeField.addEventListener('click', e => {
   e.stopPropagation();
   if (calPop.classList.contains('show')) { closeCal(); return; }
-  openCal(dtOwner, dateRangeField);
+  openCal(dateRangeField);
 });
 
 // 点空白处收起
@@ -1922,8 +2129,7 @@ document.addEventListener('click', e => {
   if (!e.target.isConnected) return;
   const inCal = e.target.closest('#calPop');
   const inField = e.target.closest('#dateRangeField');
-  const inSel = e.target.closest('#dateTypeSel');
-  if (calPop.classList.contains('show') && !inCal && !inField && !inSel) closeCal();
+  if (calPop.classList.contains('show') && !inCal && !inField) closeCal();
 });
 
 initFilters();
@@ -1932,6 +2138,63 @@ updateDateRangeText();
 applyTimeRange();
 filteredData = [...allData];
 renderTable();
+
+// ---------- Tab 2 初始化 ----------
+(function initT2Filters() {
+  const fill = (id, values) => {
+    const sel = document.getElementById(id);
+    [...new Set(values)].sort().forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    });
+  };
+  fill('f2Account', relRows.map(r => r.account));
+  fill('f2Platform', relRows.map(r => r.platform));
+  fill('f2Salesman', relRows.map(r => r.salesman));
+  renderT2();
+  switchTab('tab1');
+})();
+
+// ---------- 导入：解析后逐条写入 Tab2，状态待生效 ----------
+document.getElementById('confirmImport').addEventListener('click', () => {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:00`;
+
+  // 演示：模拟从上传文件解析出的两条关系
+  const demo = [
+    { account: 'Y2US', platform: 'Amazon', code: 'I316996', sku: 'FBAUS-JP3AW-I316996', salesman: '李明', warehouse: '长迈美东仓' },
+    { account: 'Y2UK', platform: 'Amazon', code: 'I317051', sku: 'FBAUK-2E9DW-I317051', salesman: '陈浩', warehouse: '英国仓' }
+  ];
+  let added = 0, dup = 0;
+  demo.forEach(x => {
+    // 与系统已有关系（产品SKU表）重复的，以系统已有为准，不重复写入
+    const exists = relRows.some(r => r.sku === x.sku && r.platform === x.platform
+      && r.account === x.account && r.salesman === x.salesman && r.warehouse === x.warehouse);
+    if (exists) { dup++; return; }
+    const prod = allData.find(d => d.code === x.code);
+    relRows.push({
+      id: ++_relId, account: x.account, platform: x.platform, code: x.code, sku: x.sku,
+      salesman: x.salesman, warehouse: x.warehouse, site: siteOfWarehouse(x.warehouse),
+      name: prod ? prod.name : '', source: 'up', status: 'pending', updatedAt: stamp
+    });
+    added++;
+  });
+
+  document.getElementById('importModal').classList.remove('show');
+  renderT2();
+  showToast(
+    `成功导入 ${added} 条${dup ? `，${dup} 条与系统已有关系重复已跳过` : ''}，次日 9:00 数据更新后进入追踪列表`,
+    added ? 'success' : 'info'
+  );
+});
+
+// 切到 Tab2 时清掉追踪列表的排序态，避免两边状态互相干扰
+document.querySelector('.sub-tab[data-tab="tab2"]').addEventListener('click', () => {
+  t2Selected.clear();
+  renderT2();
+});
 </script>
 </body>
 </html>
